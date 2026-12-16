@@ -1,0 +1,30 @@
+import { t } from '../i18n';
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public code?: string) { super(message); }
+}
+
+type Opts = { method?: string; body?: unknown; form?: FormData };
+
+export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method: opts.method ?? (opts.body || opts.form ? 'POST' : 'GET'),
+      credentials: 'include',
+      headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
+      body: opts.form ?? (opts.body ? JSON.stringify(opts.body) : undefined),
+    });
+  } catch {
+    throw new ApiError(0, t('err.network'), 'NETWORK');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('eb:unauthorized'));
+    throw new ApiError(res.status, data.error ?? t('err.generic'), data.code);
+  }
+  return data as T;
+}
+
+export const errMsg = (e: unknown) => (e instanceof Error ? e.message : t('err.generic'));
+export const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—');

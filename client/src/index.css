@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-50: #eef3fb;
+  --color-navy-100: #d8e3f5;
+  --color-navy-200: #aec5e8;
+  --color-navy-500: #1f4f9c;
+  --color-navy-600: #153f82;
+  --color-navy-700: #0f3169;
+  --color-navy-800: #0b2a5b;
+  --color-navy-900: #071c40;
+  --color-gold-100: #fbf1d4;
+  --color-gold-400: #efc866;
+  --color-gold-500: #e7b94a;
+  --color-gold-600: #c99a2b;
+  --color-success-50: #e8f6ef;
+  --color-success-500: #1f9d63;
+  --color-success-700: #167348;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { @apply bg-slate-50 text-slate-800 antialiased; font-size: 16px; line-height: 1.55; }
+:focus-visible { outline: 3px solid var(--color-gold-500); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .4s ease-out both; }

@@ -1,0 +1,48 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { config } from './config.js';
+import { errorHandler } from './lib/errors.js';
+import { authenticate } from './middleware/auth.js';
+import { apiLimiter, originCheck } from './middleware/security.js';
+import { authRouter } from './routes/auth.js';
+import { publicRouter } from './routes/public.js';
+import { schoolsRouter } from './routes/schools.js';
+import { structureRouter } from './routes/structure.js';
+import { usersRouter } from './routes/users.js';
+import { studentsRouter } from './routes/students.js';
+import { applicationsRouter } from './routes/applications.js';
+import { documentsRouter } from './routes/documents.js';
+import { adminRouter, contentRouter, notificationsRouter } from './routes/admin.js';
+
+export function createApp() {
+  const app = express();
+  app.set('trust proxy', config.isProd ? 1 : false);
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.use(cors({ origin: config.clientOrigins, credentials: true }));
+  app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
+  app.use('/api', apiLimiter, originCheck);
+
+  app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  app.use('/api/auth', authRouter);
+  app.use('/api/public', publicRouter);
+
+  // Tout ce qui suit exige une session valide ; les permissions sont vérifiées route par route.
+  app.use('/api', authenticate);
+  app.use('/api/schools', schoolsRouter);
+  app.use('/api/structure', structureRouter);
+  app.use('/api/users', usersRouter);
+  app.use('/api/students', studentsRouter);
+  app.use('/api/applications', applicationsRouter);
+  app.use('/api/documents', documentsRouter);
+  app.use('/api/admin', adminRouter);
+  app.use('/api/notifications', notificationsRouter);
+  app.use('/api/content', contentRouter);
+
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Route introuvable.' }));
+  app.use(errorHandler);
+  return app;
+}
