@@ -318,11 +318,24 @@ export const invoices = pgTable('invoices', {
   accountId: uuid('account_id').notNull().references(() => studentAccounts.id, { onDelete: 'restrict' }),
   schoolId: uuid('school_id').notNull().references(() => schools.id, { onDelete: 'restrict' }),
   schoolYearId: uuid('school_year_id').notNull().references(() => schoolYears.id, { onDelete: 'restrict' }),
-  number: varchar('number', { length: 40 }).notNull().unique(),
+  enrollmentId: uuid('enrollment_id').references(() => enrollments.id, { onDelete: 'restrict' }),
+  number: varchar('number', { length: 40 }).unique(), // attribué à l'émission
+  source: varchar('source', { length: 10 }).notNull().default('AUTO'), // AUTO (frais de scolarité) | MANUEL
   status: invoiceStatusEnum('status').notNull().default('BROUILLON'),
+  total: integer('total').notNull().default(0), // figé à l'émission
   dueDate: date('due_date'),
+  notes: text('notes'),
+  issuedAt: timestamp('issued_at', { withTimezone: true }),
+  issuedBy: uuid('issued_by').references(() => users.id, { onDelete: 'set null' }),
+  cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+  cancelReason: text('cancel_reason'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
-});
+}, (t) => [
+  uniqueIndex('invoices_auto_per_enrollment').on(t.enrollmentId).where(sql`${t.source} = 'AUTO' and ${t.status} <> 'ANNULEE'`),
+  index('invoices_account').on(t.accountId),
+  index('invoices_school_year').on(t.schoolId, t.schoolYearId),
+]);
 
 export const invoiceItems = pgTable('invoice_items', {
   id: id(),
@@ -339,31 +352,43 @@ export const payments = pgTable('payments', {
   method: paymentMethodEnum('method').notNull(),
   status: paymentStatusEnum('status').notNull().default('EN_ATTENTE'),
   amount: integer('amount').notNull(),
-  reference: varchar('reference', { length: 80 }).notNull().unique(),
+  reference: varchar('reference', { length: 80 }).notNull().unique(), // numéro de reçu
+  externalRef: varchar('external_ref', { length: 120 }), // n° de virement, transaction Mobile Money…
+  paidAt: date('paid_at').notNull().default(sql`current_date`),
+  note: text('note'),
   confirmedBy: uuid('confirmed_by').references(() => users.id, { onDelete: 'set null' }),
+  reversedAt: timestamp('reversed_at', { withTimezone: true }),
+  reversedBy: uuid('reversed_by').references(() => users.id, { onDelete: 'set null' }),
+  reverseReason: text('reverse_reason'),
   createdAt: createdAt(),
-});
+}, (t) => [index('payments_invoice').on(t.invoiceId)]);
 
 /** Journal append-only : jamais de UPDATE/DELETE, uniquement des écritures correctives. */
 export const paymentTransactions = pgTable('payment_transactions', {
   id: id(),
   paymentId: uuid('payment_id').references(() => payments.id, { onDelete: 'restrict' }),
   accountId: uuid('account_id').notNull().references(() => studentAccounts.id, { onDelete: 'restrict' }),
-  kind: varchar('kind', { length: 20 }).notNull(), // DEBIT, CREDIT, REMISE, CORRECTION, REMBOURSEMENT
+  invoiceId: uuid('invoice_id').references(() => invoices.id, { onDelete: 'restrict' }),
+  kind: varchar('kind', { length: 20 }).notNull(), // DEBIT, CREDIT, REMISE, CORRECTION (montant signé), REMBOURSEMENT
   amount: integer('amount').notNull(),
   externalId: text('external_id'), // paymentId / txid Pi
   metadata: jsonb('metadata').notNull().default({}),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
-}, (t) => [uniqueIndex('ptx_external').on(t.externalId).where(sql`${t.externalId} is not null`)]);
+}, (t) => [uniqueIndex('ptx_external').on(t.externalId).where(sql`${t.externalId} is not null`), index('ptx_invoice').on(t.invoiceId)]);
 
 export const discounts = pgTable('discounts', {
   id: id(),
   accountId: uuid('account_id').notNull().references(() => studentAccounts.id, { onDelete: 'restrict' }),
   type: discountTypeEnum('type').notNull(),
-  value: integer('value').notNull(),
+  invoiceId: uuid('invoice_id').references(() => invoices.id, { onDelete: 'restrict' }),
+  value: integer('value').notNull(), // % (1-100) ou montant FCFA
+  amount: integer('amount').notNull().default(0), // montant effectivement déduit, calculé à l'octroi
   reason: text('reason').notNull(),
   grantedBy: uuid('granted_by').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  revokedBy: uuid('revoked_by').references(() => users.id, { onDelete: 'set null' }),
+  revokeReason: text('revoke_reason'),
   createdAt: createdAt(),
 });
 
@@ -377,7 +402,8 @@ export const paymentPlans = pgTable('payment_plans', {
 export const moratoriums = pgTable('moratoriums', {
   id: id(),
   accountId: uuid('account_id').notNull().references(() => studentAccounts.id, { onDelete: 'restrict' }),
-  planId: uuid('plan_id').references(() => paymentPlans.id, { onDelete: 'set null' }),
+  invoiceId: uuid('invoice_id').references(() => invoices.id, { onDelete: 'restrict' }),
+  planId: uuid('plan_id').references(() => paymentPlans.id, { onDelete: 'set null' }), // échéance concernée (sinon la facture entière)
   amount: integer('amount').notNull(),
   reason: text('reason').notNull(),
   oldDueDate: date('old_due_date').notNull(),
@@ -385,6 +411,25 @@ export const moratoriums = pgTable('moratoriums', {
   status: moratoriumStatusEnum('status').notNull().default('ACTIF'),
   grantedBy: uuid('granted_by').notNull().references(() => users.id, { onDelete: 'restrict' }),
   createdAt: createdAt(),
+});
+
+export const fees = pgTable('fees', {
+  id: id(),
+  schoolId: uuid('school_id').notNull().references(() => schools.id, { onDelete: 'cascade' }),
+  schoolYearId: uuid('school_year_id').notNull().references(() => schoolYears.id, { onDelete: 'cascade' }),
+  levelId: uuid('level_id').references(() => levels.id, { onDelete: 'cascade' }), // null = tous les niveaux
+  label: text('label').notNull(),
+  kind: varchar('kind', { length: 30 }).notNull().default('SCOLARITE'),
+  amount: integer('amount').notNull(),
+  optional: boolean('optional').notNull().default(false), // facultatif : jamais ajouté automatiquement
+  active: boolean('active').notNull().default(true),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('fees_unique').on(t.schoolId, t.schoolYearId, sql`coalesce(${t.levelId}, '00000000-0000-0000-0000-000000000000'::uuid)`, sql`lower(${t.label})`)]);
+
+/** Compteurs atomiques pour les numéros de facture et de reçu (sans trou ni doublon). */
+export const counters = pgTable('counters', {
+  key: text('key').primaryKey(),
+  value: integer('value').notNull().default(0),
 });
 
 /* ───────────── Communication ───────────── */
