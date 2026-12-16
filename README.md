@@ -73,3 +73,16 @@ TEST_DATABASE_URL=postgres://user:pass@localhost:5432/enfants_benis_test npm tes
 - **Calendrier scolaire** par établissement. **Parents** : bulletins publiés, absences, observations visibles de leurs seuls enfants.
 - Choix assumé : pas de notification « nouvelle note » — les notes restent invisibles aux parents jusqu'à la publication du bulletin.
 - Tests : `npm test` dans `server/` (45 tests).
+
+## Phase 3 — Comptabilité (livrée)
+
+- **Barème des frais** par établissement, année et niveau ; frais facultatifs jamais ajoutés d'office.
+- **Factures** : génération en brouillon pour une classe (idempotente), vérification, **émission** (numéro `FA-<ÉCOLE>-<ANNÉE>-00001`, total figé, parents notifiés). Une facture émise ne se modifie plus : on l'annule (écriture corrective) et on en crée une nouvelle.
+- **Journal comptable en ajout seul** : le solde de chaque facture et de chaque élève est *calculé* depuis `payment_transactions`. Un déclencheur PostgreSQL interdit tout UPDATE/DELETE, même en SQL direct. Annulations, remboursements et révocations de remises passent par des écritures correctives.
+- **Paiements en caisse** (espèces, virement, Mobile Money, autre) : pas de trop-perçu, verrou de facture contre les paiements simultanés, référence de virement/Mobile Money unique, **reçu PDF** numéroté (`RC-…`) avec montant en lettres, filigrane « ANNULÉ » si le paiement est annulé.
+- **Remises** (% ou montant, motif obligatoire, plafonnées au reste à payer, révocables), **échéanciers**, **moratoires** par facture ou par échéance (justifiés, 1 an maximum, annulables), calcul des retards.
+- **Permissions** : `finance.read/write` (comptable), `discounts.grant`, `moratoriums.grant`, `finance.adjust` (annuler facture/paiement) réservées à la direction par défaut. Toutes les opérations sont dans le journal d'audit.
+- **Tableau de bord** (facturé/encaissé/reste/retard, par classe, par mode, plus gros impayés), **rappels de retard** (une fois par semaine et par facture), **exports CSV** protégés contre l'injection de formules.
+- **Espace parent** : solde, factures de ses enfants uniquement, remises, échéances, reçus PDF.
+- Le mode `PI_NETWORK` est volontairement refusé en saisie manuelle : il sera créé uniquement par le flux serveur de la phase 4.
+- Tests : 71 (dont invariants du journal, concurrence, isolation entre écoles et familles).
