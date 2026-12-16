@@ -14,6 +14,10 @@ import { usersRouter } from './routes/users.js';
 import { studentsRouter } from './routes/students.js';
 import { applicationsRouter } from './routes/applications.js';
 import { documentsRouter } from './routes/documents.js';
+import { pedagogyRouter } from './routes/pedagogy.js';
+import { teachingRouter } from './routes/teaching.js';
+import { reportsRouter } from './routes/reports.js';
+import { familyRouter } from './routes/family.js';
 import { adminRouter, contentRouter, notificationsRouter } from './routes/admin.js';
 
 export function createApp() {
@@ -41,6 +45,10 @@ export function createApp() {
   app.use('/api/admin', adminRouter);
   app.use('/api/notifications', notificationsRouter);
   app.use('/api/content', contentRouter);
+  app.use('/api/pedagogy', pedagogyRouter);
+  app.use('/api/teaching', teachingRouter);
+  app.use('/api/reports', reportsRouter);
+  app.use('/api/family', familyRouter);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Route introuvable.' }));
   app.use(errorHandler);

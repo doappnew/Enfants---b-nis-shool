@@ -19,6 +19,8 @@ export const PERMISSIONS: Record<string, string> = {
   'reports.read': 'Consulter et exporter les rapports',
   'messages.send': 'Envoyer des messages',
   'permissions.manage': 'Attribuer des permissions particulières',
+  'calendar.manage': 'Gérer le calendrier scolaire',
+  'observations.write': 'Rédiger des observations sur les élèves',
 };
 
 const ALL = Object.keys(PERMISSIONS);
@@ -27,10 +29,10 @@ export const ROLE_DEFAULTS: Record<Role, string[]> = {
   SUPER_ADMIN: ALL,
   DIRECTEUR: ALL.filter((p) => p !== 'schools.manage'),
   ADMINISTRATEUR: ['users.manage', 'structure.manage', 'students.read', 'students.write', 'applications.review',
-    'content.manage', 'reports.read', 'messages.send', 'audit.read', 'grades.validate'],
+    'content.manage', 'reports.read', 'messages.send', 'audit.read', 'grades.validate', 'calendar.manage'],
   COMPTABLE: ['students.read', 'finance.read', 'finance.write', 'reports.read', 'messages.send'],
-  SECRETAIRE: ['students.read', 'students.write', 'applications.review', 'content.manage', 'messages.send'],
-  ENSEIGNANT: ['grades.write', 'attendance.write', 'messages.send'],
+  SECRETAIRE: ['students.read', 'students.write', 'applications.review', 'content.manage', 'messages.send', 'calendar.manage'],
+  ENSEIGNANT: ['grades.write', 'attendance.write', 'observations.write', 'messages.send'],
   PARENT: [],
   ELEVE: [],
 };

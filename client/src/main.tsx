@@ -2,21 +2,25 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import './index.css';
-import { AuthProvider, useAuth } from './lib/auth';
+import { AuthProvider, SPACE_HOME, useAuth } from './lib/auth';
 import { SchoolProvider } from './lib/school';
-import { AdminLayout, ParentLayout, PublicLayout } from './components/Layouts';
+import { AdminLayout, ParentLayout, PublicLayout, TeacherLayout } from './components/Layouts';
 import { Spinner, Alert } from './components/ui';
 import Home from './pages/Home';
 import { Forgot, Login, Privacy, Register, Reset } from './pages/Auth';
 import { ApplicationDetail, Applications, Children, NewApplication, ParentHome } from './pages/parent/Parent';
 import { AdminApplications, Audit, Classes, Dashboard, News, Notifications, Schools, Students, UsersPage, Years } from './pages/admin/Admin';
+import { TeacherCalendar, TeacherClass, TeacherHome } from './pages/teacher/Teacher';
+import { AttendanceAdmin, CalendarAdmin, Periods, Reports, Subjects } from './pages/admin/Pedagogy';
+import { CalendarPanel } from './components/Pedago';
+import { PageTitle } from './components/ui';
 import { t } from './i18n';
 
-function Guard({ staff, children }: { staff: boolean; children: React.ReactNode }) {
-  const { me, loading, isStaff, can } = useAuth(); const loc = useLocation();
+function Guard({ space, children }: { space: 'parent' | 'teacher' | 'admin'; children: React.ReactNode }) {
+  const { me, loading, space: mine } = useAuth(); const loc = useLocation();
   if (loading) return <Spinner />;
-  if (!me) return <Navigate to="/connexion" state={{ from: loc.pathname }} replace />;
-  if (staff !== isStaff) return <Navigate to={isStaff ? '/admin' : '/parent'} replace />;
+  if (!me || !mine) return <Navigate to="/connexion" state={{ from: loc.pathname }} replace />;
+  if (mine !== space) return <Navigate to={SPACE_HOME[mine]} replace />;
   return <>{children}</>;
 }
 /** Redirige vers la première page autorisée de l'administration (ex. un comptable n'a pas « Inscriptions »). */
@@ -44,20 +48,32 @@ createRoot(document.getElementById('root')!).render(
             <Route path="reinitialiser" element={<Reset />} />
             <Route path="confidentialite" element={<Privacy />} />
           </Route>
-          <Route path="parent" element={<Guard staff={false}><ParentLayout /></Guard>}>
+          <Route path="parent" element={<Guard space="parent"><ParentLayout /></Guard>}>
             <Route index element={<ParentHome />} />
             <Route path="enfants" element={<Children />} />
             <Route path="inscriptions" element={<Applications />} />
             <Route path="inscriptions/nouvelle" element={<NewApplication />} />
             <Route path="inscriptions/:id" element={<ApplicationDetail />} />
+            <Route path="calendrier" element={<><PageTitle title="Calendrier scolaire" /><CalendarPanel /></>} />
             <Route path="notifications" element={<Notifications />} />
           </Route>
-          <Route path="admin" element={<Guard staff><SchoolProvider><AdminLayout /></SchoolProvider></Guard>}>
+          <Route path="enseignant" element={<Guard space="teacher"><TeacherLayout /></Guard>}>
+            <Route index element={<TeacherHome />} />
+            <Route path="classe/:classId" element={<TeacherClass />} />
+            <Route path="calendrier" element={<TeacherCalendar />} />
+            <Route path="notifications" element={<Notifications />} />
+          </Route>
+          <Route path="admin" element={<Guard space="admin"><SchoolProvider><AdminLayout /></SchoolProvider></Guard>}>
             <Route index element={<AdminIndex />} />
             <Route path="inscriptions" element={P('applications.review', <AdminApplications />)} />
             <Route path="eleves" element={P('students.read', <Students />)} />
             <Route path="classes" element={P('structure.manage', <Classes />)} />
             <Route path="annees" element={P('structure.manage', <Years />)} />
+            <Route path="matieres" element={P('structure.manage', <Subjects />)} />
+            <Route path="periodes" element={P('structure.manage', <Periods />)} />
+            <Route path="bulletins" element={P('grades.validate', <Reports />)} />
+            <Route path="presences" element={P('attendance.write', <AttendanceAdmin />)} />
+            <Route path="calendrier" element={<CalendarAdmin />} />
             <Route path="etablissements" element={<Schools />} />
             <Route path="utilisateurs" element={P('users.manage', <UsersPage />)} />
             <Route path="actualites" element={P('content.manage', <News />)} />

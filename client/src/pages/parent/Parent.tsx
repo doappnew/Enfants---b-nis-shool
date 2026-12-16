@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Baby, Plus, FileText, Upload, Trash2, Download, CheckCircle2, Clock } from 'lucide-react';
+import { Download as DownloadIcon, Baby, Plus, FileText, Upload, Trash2, Download, CheckCircle2, Clock } from 'lucide-react';
 import { api, errMsg, fmtDate } from '../../lib/api';
 import { useAsync } from '../../lib/useAsync';
 import { useAuth } from '../../lib/auth';
@@ -47,9 +47,10 @@ export function ParentHome() {
                 {childApps.length ? <ul className="space-y-2">{childApps.map((a) => <li key={a.id}><Link to={`/parent/inscriptions/${a.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 ring-1 ring-slate-200 hover:bg-slate-50"><span>{a.schoolName} · {a.levelName} · {a.year}</span><Badge code={a.status} label={a.statusLabel} /></Link></li>)}</ul>
                   : <Empty>Aucune demande pour cet enfant. <Link className="font-semibold text-navy-700 underline" to="/parent/inscriptions/nouvelle">Déposer une demande</Link></Empty>}
               </Card>
+              {child.status === 'ACTIF' && <ChildFollow childId={child.id} />}
               <Card className="bg-navy-50 ring-navy-100">
                 <h3 className="mb-2 font-bold text-navy-800">Bientôt dans votre espace</h3>
-                <p className="text-slate-700">Résultats et bulletins, absences et retards, calendrier, paiements en ligne (dont Pi Network) et messagerie arriveront dans les prochaines versions.</p>
+                <p className="text-slate-700">Paiements en ligne (dont Pi Network), dettes et soldes, et messagerie arriveront dans les prochaines versions.</p>
               </Card>
             </>}
           </div>
@@ -207,5 +208,32 @@ export function ApplicationDetail() {
         </div>}
       </Loadable>
     </>
+  );
+}
+
+interface Rep { id: string; period: string; periodLabel: string; year?: string; className?: string; scale?: number; average: number | null; rank: number | null; classSize?: number; councilDecision: string | null; subjects: { name: string; coefficient: number; average: number | null }[] }
+export function ChildFollow({ childId }: { childId: string }) {
+  const reps = useAsync(() => api<{ reports: Rep[] }>(`/family/children/${childId}/reports`), [childId]);
+  const att = useAsync(() => api<{ records: { date: string; status: string; note: string | null }[]; totals: Record<string, number> }>(`/family/children/${childId}/attendance`), [childId]);
+  const obs = useAsync(() => api<{ observations: { id: string; text: string; author: string; createdAt: string }[] }>(`/family/children/${childId}/observations`), [childId]);
+  const lbl: Record<string, string> = { ABSENT: 'Absent(e)', RETARD: 'En retard', ABSENCE_JUSTIFIEE: 'Absence justifiée' };
+  return (
+    <div className="space-y-5">
+      <Card><h3 className="mb-3 font-bold text-navy-800">Résultats et bulletins</h3>
+        <Loadable loading={reps.loading} error={reps.error} retry={reps.reload}>{!reps.data?.reports.length ? <Empty>Aucun bulletin publié pour le moment. Vous serez notifié dès sa publication.</Empty> :
+          <div className="space-y-3">{reps.data.reports.map((r) => (
+            <div key={r.id} className="rounded-xl p-4 ring-1 ring-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2"><div><b className="text-navy-800">{r.periodLabel}</b> <span className="text-sm text-slate-500">{r.year} · {r.className}</span></div>
+                <a href={`/api/reports/${r.id}/pdf`} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-navy-800 px-4 font-semibold text-white"><DownloadIcon className="h-4 w-4" />Bulletin PDF</a></div>
+              <p className="mt-2 text-lg"><b className="text-2xl text-navy-800">{r.average ?? '—'}</b> / {r.scale}{r.rank && <span className="ml-3 text-slate-600">Rang {r.rank} sur {r.classSize}</span>}</p>
+              <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">{r.subjects.map((s) => <li key={s.name} className="flex justify-between border-b border-slate-100 py-1"><span>{s.name} <span className="text-slate-400">(coef. {s.coefficient})</span></span><b>{s.average ?? '—'}</b></li>)}</ul>
+              {r.councilDecision && <p className="mt-2 text-sm"><b>Décision du conseil :</b> {r.councilDecision}</p>}</div>))}</div>}</Loadable></Card>
+      <Card><h3 className="mb-3 font-bold text-navy-800">Absences et retards</h3>
+        <Loadable loading={att.loading} error={att.error} retry={att.reload}>{!att.data?.records.length ? <p className="text-slate-600">Aucune absence ni retard enregistré. 🎉</p> : <>
+          <p className="mb-2 text-sm text-slate-600">{att.data.totals.ABSENT} absence(s), {att.data.totals.RETARD} retard(s), {att.data.totals.ABSENCE_JUSTIFIEE} justifiée(s).</p>
+          <ul className="divide-y divide-slate-100">{att.data.records.map((r) => <li key={r.date + r.status} className="flex justify-between py-2"><span>{fmtDate(r.date)}</span><Badge code={r.status === 'ABSENT' ? 'REFUSE' : r.status === 'RETARD' ? 'EN_ATTENTE' : 'EN_COURS_EXAMEN'} label={lbl[r.status]} /></li>)}</ul></>}</Loadable></Card>
+      <Card><h3 className="mb-3 font-bold text-navy-800">Observations des enseignants</h3>
+        <Loadable loading={obs.loading} error={obs.error} retry={obs.reload}>{!obs.data?.observations.length ? <p className="text-slate-600">Aucune observation.</p> : <ul className="space-y-3">{obs.data.observations.map((o) => <li key={o.id} className="rounded-lg bg-slate-50 p-3"><p>{o.text}</p><p className="mt-1 text-xs text-slate-500">{o.author} · {fmtDate(o.createdAt)}</p></li>)}</ul>}</Loadable></Card>
+    </div>
   );
 }

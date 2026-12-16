@@ -200,7 +200,7 @@ export const subjects = pgTable('subjects', {
   schoolId: uuid('school_id').notNull().references(() => schools.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   code: varchar('code', { length: 20 }),
-});
+}, (t) => [uniqueIndex('subjects_school_name_unique').on(t.schoolId, sql`lower(${t.name})`)]);
 
 export const classSubjects = pgTable('class_subjects', {
   id: id(),
@@ -295,6 +295,10 @@ export const reportCards = pgTable('report_cards', {
   average: numeric('average', { precision: 5, scale: 2 }),
   rank: integer('rank'),
   councilDecision: text('council_decision'),
+  appreciation: text('appreciation'),
+  /** Copie figée des résultats au moment de la validation : un bulletin publié ne change plus. */
+  snapshot: jsonb('snapshot'),
+  generatedAt: timestamp('generated_at', { withTimezone: true }),
   status: reportStatusEnum('status').notNull().default('BROUILLON'),
   validatedBy: uuid('validated_by').references(() => users.id, { onDelete: 'set null' }),
   publishedAt: timestamp('published_at', { withTimezone: true }),
@@ -444,3 +448,51 @@ export const auditLogs = pgTable('audit_logs', {
   ip: text('ip'),
   createdAt: createdAt(),
 }, (t) => [index('audit_school_date').on(t.schoolId, t.createdAt)]);
+
+/* ───────────── Phase 2 : périodes, règles de notation, calendrier, observations ───────────── */
+export const schoolPeriods = pgTable('school_periods', {
+  id: id(),
+  schoolYearId: uuid('school_year_id').notNull().references(() => schoolYears.id, { onDelete: 'cascade' }),
+  schoolId: uuid('school_id').notNull().references(() => schools.id, { onDelete: 'cascade' }),
+  code: varchar('code', { length: 20 }).notNull(), // T1, S1, SEQ1…
+  label: text('label').notNull(),
+  startDate: date('start_date').notNull(),
+  endDate: date('end_date').notNull(),
+  position: integer('position').notNull().default(0),
+}, (t) => [uniqueIndex('school_periods_unique').on(t.schoolYearId, t.code)]);
+
+/** Règles de calcul : par niveau, sinon par ordre d'enseignement, sinon par défaut de l'établissement. */
+export const gradingRules = pgTable('grading_rules', {
+  id: id(),
+  schoolId: uuid('school_id').notNull().references(() => schools.id, { onDelete: 'cascade' }),
+  levelId: uuid('level_id').references(() => levels.id, { onDelete: 'cascade' }),
+  order: educationOrderEnum('order'),
+  name: text('name').notNull(),
+  config: jsonb('config').notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex('grading_rules_level').on(t.schoolId, t.levelId).where(sql`${t.levelId} is not null`),
+  uniqueIndex('grading_rules_order').on(t.schoolId, t.order).where(sql`${t.order} is not null and ${t.levelId} is null`),
+  uniqueIndex('grading_rules_default').on(t.schoolId).where(sql`${t.order} is null and ${t.levelId} is null`),
+]);
+
+export const calendarEvents = pgTable('calendar_events', {
+  id: id(),
+  schoolId: uuid('school_id').notNull().references(() => schools.id, { onDelete: 'cascade' }),
+  classId: uuid('class_id').references(() => classes.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  kind: varchar('kind', { length: 20 }).notNull().default('EVENEMENT'), // COURS, EXAMEN, REUNION, VACANCES, FERIE, EVENEMENT
+  description: text('description'),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+}, (t) => [index('calendar_school_start').on(t.schoolId, t.startsAt)]);
+
+export const observations = pgTable('observations', {
+  id: id(),
+  enrollmentId: uuid('enrollment_id').notNull().references(() => enrollments.id, { onDelete: 'cascade' }),
+  authorId: uuid('author_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  text: text('text').notNull(),
+  visibleToParent: boolean('visible_to_parent').notNull().default(true),
+  createdAt: createdAt(),
+}, (t) => [index('observations_enrollment').on(t.enrollmentId)]);
