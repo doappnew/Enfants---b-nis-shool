@@ -62,3 +62,14 @@ TEST_DATABASE_URL=postgres://user:pass@localhost:5432/enfants_benis_test npm tes
 
 - `docs/ARCHITECTURE.md` : architecture, modèle de données, sécurité, plan des phases.
 - `docs/GUIDE_ADMINISTRATION.md` : guide d'utilisation pour la direction et le secrétariat.
+
+## Phase 2 — Pédagogie (livrée)
+
+- **Enseignants** : espace dédié `/enseignant` (classes, notes, présences, observations, bulletins du professeur principal). Un enseignant ne voit et ne modifie que ses classes et ses matières (contrôle côté serveur).
+- **Configuration** (admin) : matières (unicité par établissement), affectation matière/enseignant/coefficient par classe, professeur principal, périodes, règles de calcul (barème, moyenne de passage, poids par type d'évaluation, appréciations) par établissement, ordre ou niveau.
+- **Notes** : évaluations (devoir, interrogation, composition, examen), saisie avec validation du barème, absence = note vide (exclue de la moyenne).
+- **Bulletins** : BROUILLON → VALIDÉ (figé, notes verrouillées) → PUBLIÉ (parents notifiés). Réouverture motivée et journalisée. PDF d'une page. Rang avec ex æquo.
+- **Présences** : appel par classe et par date ; les parents ne sont notifiés qu'à la première déclaration d'une absence ou d'un retard.
+- **Calendrier scolaire** par établissement. **Parents** : bulletins publiés, absences, observations visibles de leurs seuls enfants.
+- Choix assumé : pas de notification « nouvelle note » — les notes restent invisibles aux parents jusqu'à la publication du bulletin.
+- Tests : `npm test` dans `server/` (45 tests).

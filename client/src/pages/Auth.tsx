@@ -16,7 +16,7 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
     </div>
   );
 }
-const home = (role: string) => (['PARENT', 'ELEVE'].includes(role) ? '/parent' : '/admin');
+const home = (role: string) => (['PARENT', 'ELEVE'].includes(role) ? '/parent' : role === 'ENSEIGNANT' ? '/enseignant' : '/admin');
 
 export function Login() {
   const { me, refresh } = useAuth(); const nav = useNavigate();

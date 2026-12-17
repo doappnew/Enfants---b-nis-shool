@@ -15,7 +15,7 @@ export async function resetDb() {
   await db.execute(sql`truncate table ${sql.raw(
     ['audit_logs', 'notifications', 'documents', 'applications', 'enrollments', 'student_accounts', 'parent_student_relationships',
       'students', 'parents', 'teachers', 'classes', 'school_years', 'levels', 'user_permissions', 'user_schools', 'sessions',
-      'password_reset_tokens', 'users', 'schools', 'announcements', 'media'].join(', '))} restart identity cascade`);
+      'password_reset_tokens', 'users', 'schools', 'announcements', 'media', 'school_periods', 'grading_rules', 'calendar_events', 'observations', 'report_cards', 'grades', 'assessments', 'class_subjects', 'subjects', 'attendance'].join(', '))} restart identity cascade`);
   await seedPermissions();
 }
 export async function seedPermissions() {
@@ -46,4 +46,18 @@ export async function makeClass(schoolId: string, yearId: string, levelCode: str
   const [lvl] = await db.select().from(schema.levels).where(sql`${schema.levels.schoolId} = ${schoolId} and ${schema.levels.code} = ${levelCode}`);
   const [c] = await db.insert(schema.classes).values({ schoolId, schoolYearId: yearId, levelId: lvl.id, name, capacity }).returning();
   return { cls: c, level: lvl };
+}
+
+export async function makeTeacher(email: string, schoolId: string) {
+  const u = await makeUser('ENSEIGNANT', email, schoolId);
+  const [t] = await db.insert(schema.teachers).values({ userId: u.id, schoolId }).returning();
+  return { user: u, teacher: t };
+}
+/** Élève déjà inscrit dans une classe, rattaché à un parent (par e-mail). */
+export async function makeEnrolledStudent(opts: { schoolId: string; yearId: string; classId: string; parentEmail: string; firstName: string }) {
+  const [p] = await db.select({ id: schema.parents.id }).from(schema.parents).innerJoin(schema.users, sql`${schema.users.id} = ${schema.parents.userId}`).where(sql`${schema.users.email} = ${opts.parentEmail}`);
+  const [s] = await db.insert(schema.students).values({ schoolId: opts.schoolId, firstName: opts.firstName, lastName: 'Eleve', birthDate: '2015-05-05', status: 'ACTIF', matricule: `M-${opts.firstName}` }).returning();
+  await db.insert(schema.parentStudents).values({ parentId: p.id, studentId: s.id });
+  const [e] = await db.insert(schema.enrollments).values({ schoolId: opts.schoolId, studentId: s.id, schoolYearId: opts.yearId, classId: opts.classId }).returning();
+  return { student: s, enrollment: e };
 }

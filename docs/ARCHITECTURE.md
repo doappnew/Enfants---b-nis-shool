@@ -35,3 +35,7 @@ Tout est rattaché à `school_id`. Un utilisateur voit son établissement, plus 
 - Les photos de la galerie et des actualités sont référencées par URL ; le téléversement d'images publiques n'est pas encore proposé dans l'interface.
 - Textes de l'interface : navigation, authentification et libellés communs passent par le dictionnaire `i18n` ; certains textes de pages sont encore écrits directement en français et devront y être migrés avant l'ajout de l'anglais.
 - Politique de confidentialité : texte modèle à faire valider.
+
+## Phase 2
+
+Moteur de calcul : fonctions pures dans `server/src/lib/grading.ts` (testées). Les bulletins validés stockent un instantané JSON (`report_cards.snapshot`) : le PDF et la vue parent restent identiques même si les règles changent ensuite. Accès : `lib/access.ts` (enseignant limité à ses classes/matières), `routes/family.ts` (parent limité à ses enfants, bulletins publiés uniquement).

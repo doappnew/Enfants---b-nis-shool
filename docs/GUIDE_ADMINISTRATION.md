@@ -23,3 +23,11 @@ Ne publiez jamais de nom ou de photo d'élève sans l'autorisation écrite de se
 - Désactiver immédiatement le compte d'un membre du personnel qui quitte l'établissement (*Utilisateurs* → Désactiver) : ses sessions sont coupées.
 - Consulter le *Journal d'audit* en cas de doute.
 - Les parents ne voient que leurs propres enfants ; le personnel ne voit que son établissement.
+
+## Phase 2 — Mise en route pédagogique
+
+1. **Utilisateurs** : créez les enseignants (rôle Enseignant) et rattachez-les à l'établissement.
+2. **Périodes et calcul** : créez les périodes (T1, T2, T3…) puis, si besoin, une règle de calcul.
+3. **Matières et enseignants** : créez les matières, affectez-les à chaque classe avec enseignant et coefficient, désignez le professeur principal.
+4. Les enseignants saisissent notes et présences ; le professeur principal calcule les moyennes et saisit la décision du conseil.
+5. **Bulletins** : la direction valide (verrouillage), puis publie. Pour corriger après validation : « Rouvrir » avec un motif obligatoire.

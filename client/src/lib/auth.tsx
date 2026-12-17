@@ -8,7 +8,7 @@ export interface Me {
 }
 interface Ctx {
   me: Me | null; loading: boolean; refresh: () => Promise<void>; logout: () => Promise<void>;
-  can: (perm: string) => boolean; isStaff: boolean;
+  can: (perm: string) => boolean; isStaff: boolean; space: 'parent' | 'teacher' | 'admin' | null;
 }
 const AuthCtx = createContext<Ctx>(null as never);
 export const useAuth = () => useContext(AuthCtx);
@@ -28,5 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => { try { await api('/auth/logout', { method: 'POST' }); } finally { setMe(null); } };
   const can = (p: string) => !!me?.permissions.includes(p);
   const isStaff = !!me && !['PARENT', 'ELEVE'].includes(me.user.role);
-  return <AuthCtx.Provider value={{ me, loading, refresh, logout, can, isStaff }}>{children}</AuthCtx.Provider>;
+  const space = !me ? null : ['PARENT', 'ELEVE'].includes(me.user.role) ? 'parent' : me.user.role === 'ENSEIGNANT' ? 'teacher' : 'admin';
+  return <AuthCtx.Provider value={{ me, loading, refresh, logout, can, isStaff, space }}>{children}</AuthCtx.Provider>;
 }
+
+export const SPACE_HOME = { parent: '/parent', teacher: '/enseignant', admin: '/admin' } as const;

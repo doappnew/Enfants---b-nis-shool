@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Bell, Building2, CalendarDays, ClipboardList, FileText, GraduationCap, Home, LayoutDashboard, Layers, LogOut, Menu, Newspaper, ScrollText, ShieldCheck, Users, X, Baby } from 'lucide-react';
+import { BookOpenCheck, CalendarCheck, ClipboardCheck, FileBadge, Library, Bell, Building2, CalendarDays, ClipboardList, FileText, GraduationCap, Home, LayoutDashboard, Layers, LogOut, Menu, Newspaper, ScrollText, ShieldCheck, Users, X, Baby } from 'lucide-react';
 import { Logo } from './Logo';
-import { useAuth } from '../lib/auth';
+import { SPACE_HOME, useAuth } from '../lib/auth';
 import { t } from '../i18n';
 import { Button } from './ui';
 
 export function PublicLayout() {
-  const { me, isStaff } = useAuth();
+  const { me, space } = useAuth(); const dest = space ? SPACE_HOME[space] : '/'; const isStaff = space !== 'parent';
   const [open, setOpen] = useState(false);
   const links = [['/#ecole', t('nav.about')], ['/#enseignements', t('nav.levels')], ['/#actualites', t('nav.news')], ['/#contact', t('nav.contact')]];
   return (
@@ -17,7 +17,7 @@ export function PublicLayout() {
           <Link to="/" aria-label="Accueil"><Logo /></Link>
           <nav className="hidden items-center gap-6 md:flex" aria-label="Navigation principale">
             {links.map(([h, l]) => <a key={h} href={h} className="font-medium text-slate-700 hover:text-navy-700">{l}</a>)}
-            {me ? <Link to={isStaff ? '/admin' : '/parent'}><Button size="sm">{isStaff ? t('nav.admin') : t('nav.parentSpace')}</Button></Link> : <>
+            {me ? <Link to={dest}><Button size="sm">{isStaff ? t('nav.admin') : t('nav.parentSpace')}</Button></Link> : <>
               <Link to="/connexion" className="font-semibold text-navy-800">{t('nav.login')}</Link>
               <Link to="/inscription"><Button variant="gold" size="sm">{t('nav.register')}</Button></Link></>}
           </nav>
@@ -26,7 +26,7 @@ export function PublicLayout() {
         {open && (
           <nav className="space-y-1 border-t border-slate-200 bg-white px-4 py-3 md:hidden" onClick={() => setOpen(false)}>
             {links.map(([h, l]) => <a key={h} href={h} className="block rounded-lg px-3 py-3 font-medium hover:bg-slate-50">{l}</a>)}
-            {me ? <Link to={isStaff ? '/admin' : '/parent'} className="block rounded-lg bg-navy-800 px-3 py-3 text-center font-semibold text-white">{isStaff ? t('nav.admin') : t('nav.parentSpace')}</Link> : <>
+            {me ? <Link to={dest} className="block rounded-lg bg-navy-800 px-3 py-3 text-center font-semibold text-white">{isStaff ? t('nav.admin') : t('nav.parentSpace')}</Link> : <>
               <Link to="/connexion" className="block rounded-lg px-3 py-3 font-semibold text-navy-800">{t('nav.login')}</Link>
               <Link to="/inscription" className="block rounded-lg bg-gold-500 px-3 py-3 text-center font-semibold text-navy-900">{t('nav.register')}</Link></>}
           </nav>
@@ -90,6 +90,11 @@ export const AdminLayout = () => (
     { to: '/admin/eleves', label: 'Élèves', icon: <GraduationCap className={ic} />, perm: 'students.read' },
     { to: '/admin/classes', label: 'Classes et niveaux', icon: <Layers className={ic} />, perm: 'structure.manage' },
     { to: '/admin/annees', label: 'Années scolaires', icon: <CalendarDays className={ic} />, perm: 'structure.manage' },
+    { to: '/admin/matieres', label: 'Matières et enseignants', icon: <Library className={ic} />, perm: 'structure.manage' },
+    { to: '/admin/periodes', label: 'Périodes et calcul', icon: <BookOpenCheck className={ic} />, perm: 'structure.manage' },
+    { to: '/admin/bulletins', label: 'Bulletins', icon: <FileBadge className={ic} />, perm: 'grades.validate' },
+    { to: '/admin/presences', label: 'Présences', icon: <ClipboardCheck className={ic} />, perm: 'attendance.write' },
+    { to: '/admin/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
     { to: '/admin/etablissements', label: 'Établissements', icon: <Building2 className={ic} /> },
     { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: <Users className={ic} />, perm: 'users.manage' },
     { to: '/admin/actualites', label: 'Actualités', icon: <Newspaper className={ic} />, perm: 'content.manage' },
@@ -97,11 +102,19 @@ export const AdminLayout = () => (
     { to: '/admin/audit', label: "Journal d'audit", icon: <ScrollText className={ic} />, perm: 'audit.read' },
   ]} />
 );
+export const TeacherLayout = () => (
+  <Shell title="Espace enseignant" items={[
+    { to: '/enseignant', label: 'Mes classes', icon: <GraduationCap className={ic} />, end: true },
+    { to: '/enseignant/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
+    { to: '/enseignant/notifications', label: 'Notifications', icon: <Bell className={ic} /> },
+  ]} />
+);
 export const ParentLayout = () => (
   <Shell title="Espace parent" items={[
     { to: '/parent', label: 'Accueil', icon: <Home className={ic} />, end: true },
     { to: '/parent/enfants', label: 'Mes enfants', icon: <Baby className={ic} /> },
     { to: '/parent/inscriptions', label: 'Inscriptions', icon: <FileText className={ic} /> },
+    { to: '/parent/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
     { to: '/parent/notifications', label: 'Notifications', icon: <Bell className={ic} /> },
   ]} />
 );
