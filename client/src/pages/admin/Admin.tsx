@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Download, Plus, Search } from 'lucide-react';
 import { ExportLinks } from './Content';
-import { api, errMsg, fmtDate } from '../../lib/api';
+import { api, fmtMoney, errMsg, fmtDate } from '../../lib/api';
 import { useAsync } from '../../lib/useAsync';
 import { useAuth } from '../../lib/auth';
 import { SchoolSelect, useSchool } from '../../lib/school';
@@ -17,9 +17,29 @@ const Td = ({ children, className = '' }: { children?: React.ReactNode; classNam
 
 /* ───────── Tableau de bord ───────── */
 interface Stats { students: number; parents: number; teachers: number; pendingApplications: number; newApplications30d: number; byOrder: { order: string; n: number }[]; byClass: { classId: string; name: string; capacity: number; n: number }[]; applications: Record<string, number> }
+interface Fin { billed: number; collected: number; outstanding: number; overdueInvoices: number }
+interface NetRow { id: string; code: string; name: string; city: string | null; active: boolean; students: number; classes: number; teachers: number; pendingApplications: number; finance: Fin | null }
+
+/** Vue d'ensemble du réseau : une ligne par établissement accessible, avec totaux. */
+export function Network() {
+  const n = useAsync(() => api<{ schools: NetRow[]; totals: (Omit<NetRow, 'id' | 'code' | 'name' | 'city' | 'active'>) | null; finance: boolean }>('/admin/network'), []);
+  const d = n.data;
+  return (
+    <>
+      <PageTitle title="Vue d'ensemble du réseau" sub="Tous les établissements auxquels votre compte donne accès." />
+      <Loadable loading={n.loading} error={n.error} retry={n.reload}>{d && <>
+        {d.totals && <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">{[['Élèves inscrits', d.totals.students], ['Classes', d.totals.classes], ['Enseignants', d.totals.teachers], ['Dossiers en attente', d.totals.pendingApplications]].map(([l, v]) => <Card key={l as string}><p className="text-sm font-semibold text-slate-500">{l}</p><p className="text-3xl font-extrabold text-navy-800">{v}</p></Card>)}</div>}
+        <Table head={['Établissement', 'Élèves', 'Classes', 'Enseignants', 'En attente', ...(d.finance ? ['Facturé', 'Encaissé', 'Reste', 'Retards'] : [])]}>{d.schools.map((s) => <tr key={s.id} className={s.active ? '' : 'opacity-60'}><Td className="font-semibold">{s.name}{!s.active && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-normal">à venir</span>}</Td><Td>{s.students}</Td><Td>{s.classes}</Td><Td>{s.teachers}</Td><Td>{s.pendingApplications}</Td>{s.finance && <><Td>{fmtMoney(s.finance.billed)}</Td><Td>{fmtMoney(s.finance.collected)}</Td><Td>{fmtMoney(s.finance.outstanding)}</Td><Td>{s.finance.overdueInvoices}</Td></>}</tr>)}</Table>
+      </>}</Loadable>
+    </>
+  );
+}
+
 export function Dashboard() {
   const { schoolId } = useSchool();
   const s = useAsync(() => api<Stats>(`/admin/stats?schoolId=${schoolId}`), [schoolId]);
+  const net = useAsync(() => api<{ schools: { id: string; finance: Fin | null }[] }>('/admin/network').catch(() => ({ schools: [] })), []);
+  const fin = net.data?.schools.find((x) => x.id === schoolId)?.finance ?? null;
   const d = s.data; const max = Math.max(1, ...(d?.byOrder.map((o) => o.n) ?? [1]));
   const kpi = (label: string, v: number | undefined, tone = 'text-navy-800') => <Card><p className="text-sm font-semibold text-slate-500">{label}</p><p className={`mt-1 text-3xl font-extrabold ${tone}`}>{v ?? '—'}</p></Card>;
   return (
@@ -35,7 +55,7 @@ export function Dashboard() {
         </div>
         <Card><h3 className="mb-2 font-bold text-navy-800">Inscriptions</h3><p className="text-slate-600">{d.newApplications30d} nouvelle(s) demande(s) sur les 30 derniers jours.</p>
           <div className="mt-3 flex flex-wrap gap-2">{Object.entries(d.applications).map(([k, n]) => <span key={k} className="flex items-center gap-2 rounded-full bg-slate-50 px-3 py-1 text-sm ring-1 ring-slate-200"><Badge code={k} />{n}</span>)}</div></Card>
-        <Alert kind="info">Les indicateurs financiers (facturé, encaissé, impayés, remises, moratoires) et pédagogiques apparaîtront avec les phases 2 et 3. Aucun chiffre fictif n'est affiché.</Alert>
+        {fin && <Card><h3 className="mb-3 font-bold text-navy-800">Finances de l'année en cours</h3><div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[['Facturé', fmtMoney(fin.billed)], ['Encaissé', fmtMoney(fin.collected)], ['Reste à recouvrer', fmtMoney(fin.outstanding)], ['Factures en retard', String(fin.overdueInvoices)]].map(([l, v]) => <div key={l}><p className="text-sm text-slate-500">{l}</p><p className="text-xl font-extrabold text-navy-800">{v}</p></div>)}</div></Card>}
       </div>}</Loadable>
     </>
   );

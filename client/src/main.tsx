@@ -15,6 +15,7 @@ import { FinanceCash, FinanceDashboard, FinanceFees, FinanceInvoice, FinanceInvo
 import { AttendanceAdmin, CalendarAdmin, Periods, Reports, Subjects } from './pages/admin/Pedagogy';
 import { loadConfig } from './lib/pi';
 import { Messages } from './pages/Messages';
+import { Network } from './pages/admin/Admin';
 import { Broadcast, Gallery } from './pages/admin/Content';
 import { CalendarPanel } from './components/Pedago';
 import { PageTitle } from './components/ui';
@@ -90,6 +91,7 @@ const mount = () => createRoot(document.getElementById('root')!).render(
             <Route path="etablissements" element={<Schools />} />
             <Route path="utilisateurs" element={P('users.manage', <UsersPage />)} />
             <Route path="actualites" element={P('content.manage', <><News /><Broadcast /></>)} />
+            <Route path="reseau" element={P('students.read', <Network />)} />
             <Route path="galerie" element={P('content.manage', <Gallery />)} />
             <Route path="messages" element={P('messages.send', <Messages />)} />
             <Route path="notifications" element={<Notifications />} />

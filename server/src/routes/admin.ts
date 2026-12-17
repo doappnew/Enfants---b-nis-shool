@@ -48,6 +48,42 @@ adminRouter.get('/stats', requirePerm('students.read'), ah(async (req, res) => {
   });
 }));
 
+/**
+ * Vue d'ensemble du réseau d'écoles : un tableau par établissement accessible (jamais les autres).
+ * Les chiffres financiers (année en cours, factures émises non annulées) ne sont fournis qu'avec la permission finance.read.
+ */
+adminRouter.get('/network', requirePerm('students.read'), ah(async (req, res) => {
+  const ids = req.user!.schoolIds;
+  const schools = await db.select({ id: schema.schools.id, code: schema.schools.code, name: schema.schools.name, city: schema.schools.city, active: schema.schools.active }).from(schema.schools)
+    .where(scope(req, schema.schools.id, undefined)).orderBy(schema.schools.name);
+  if (!schools.length) return res.json({ schools: [], totals: null, finance: false });
+  const list = schools.map((s) => s.id);
+  const rows = async <T,>(q: ReturnType<typeof sql>) => (await db.execute(q)).rows as T[];
+  const [stu, cls, tea, app] = await Promise.all([
+    rows<{ k: string; n: number }>(sql`select school_id k, count(*)::int n from enrollments where status in ('ACTIVE','REDOUBLEMENT') and school_id in ${list} group by 1`),
+    rows<{ k: string; n: number }>(sql`select school_id k, count(*)::int n from classes where archived = false and school_id in ${list} group by 1`),
+    rows<{ k: string; n: number }>(sql`select school_id k, count(*)::int n from teachers where school_id in ${list} group by 1`),
+    rows<{ k: string; n: number }>(sql`select school_id k, count(*)::int n from applications where status in ('EN_ATTENTE','EN_COURS_EXAMEN') and school_id in ${list} group by 1`),
+  ]);
+  const withFinance = req.user!.perms.has('finance.read');
+  let billed: { k: string; n: number }[] = [], outstanding: { k: string; n: number }[] = [], overdue: { k: string; n: number }[] = [];
+  if (withFinance) {
+    const base = sql`from invoices i join school_years y on y.id = i.school_year_id and y.current = true where i.status in ('EMISE','PARTIELLE','PAYEE') and i.school_id in ${list}`;
+    [billed, outstanding, overdue] = await Promise.all([
+      rows<{ k: string; n: number }>(sql`select i.school_id k, coalesce(sum(i.total),0)::int n ${base} group by 1`),
+      rows<{ k: string; n: number }>(sql`select i.school_id k, coalesce(sum(case when t.kind in ('DEBIT','REMBOURSEMENT','CORRECTION') then t.amount else -t.amount end),0)::int n from payment_transactions t join invoices i on i.id = t.invoice_id join school_years y on y.id = i.school_year_id and y.current = true where i.status in ('EMISE','PARTIELLE','PAYEE') and i.school_id in ${list} group by 1`),
+      rows<{ k: string; n: number }>(sql`select i.school_id k, count(*)::int n ${base} and i.status in ('EMISE','PARTIELLE') and i.due_date < current_date group by 1`),
+    ]);
+  }
+  const m = (a: { k: string; n: number }[], id: string) => a.find((x) => x.k === id)?.n ?? 0;
+  const out = schools.map((s) => { const b = m(billed, s.id), o = m(outstanding, s.id); return { ...s, students: m(stu, s.id), classes: m(cls, s.id), teachers: m(tea, s.id), pendingApplications: m(app, s.id),
+    finance: withFinance ? { billed: b, outstanding: o, collected: b - o, overdueInvoices: m(overdue, s.id) } : null }; });
+  const sum = (f: (s: (typeof out)[number]) => number) => out.reduce((t, s) => t + f(s), 0);
+  res.json({ schools: out, finance: withFinance, scope: ids === null ? 'all' : 'some',
+    totals: { students: sum((s) => s.students), classes: sum((s) => s.classes), teachers: sum((s) => s.teachers), pendingApplications: sum((s) => s.pendingApplications),
+      finance: withFinance ? { billed: sum((s) => s.finance!.billed), outstanding: sum((s) => s.finance!.outstanding), collected: sum((s) => s.finance!.collected), overdueInvoices: sum((s) => s.finance!.overdueInvoices) } : null } });
+}));
+
 adminRouter.get('/audit', requirePerm('audit.read'), ah(async (req, res) => {
   const q = parse(z.object({ schoolId: uuid.optional(), page: z.coerce.number().int().min(1).default(1), action: z.string().max(60).optional() }), req.query);
   const conds = [scope(req, schema.auditLogs.schoolId, q.schoolId)];

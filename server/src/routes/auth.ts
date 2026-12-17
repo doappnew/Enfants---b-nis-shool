@@ -83,9 +83,9 @@ authRouter.post('/login', emailAuthAllowed, loginLimiter(15), ah(async (req, res
   if (!u.active) throw new HttpError(403, "Ce compte est désactivé. Contactez l'établissement.", 'DISABLED');
   if (config.appSurface === 'backoffice' && u.role === 'PARENT') throw new HttpError(403, "Les parents utilisent l'application Pi.", 'PARENTS_USE_PI');
   await db.update(schema.users).set({ failedLogins: 0, lockedUntil: null }).where(eq(schema.users.id, u.id));
-  const token = await startSession(req, res, u.id);
+  await startSession(req, res, u.id);
   await audit(req, 'auth.login', { userId: u.id, entity: 'user', entityId: u.id, schoolId: u.schoolId });
-  res.json({ user: publicUser(u), token });
+  res.json({ user: publicUser(u) }); // le jeton n'est jamais renvoyé dans le corps : cookie HttpOnly uniquement
 }));
 
 authRouter.post('/logout', authenticate, ah(async (req, res) => {

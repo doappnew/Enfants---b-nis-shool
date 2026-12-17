@@ -15,4 +15,4 @@ export function originCheck(req: Request, _res: Response, next: NextFunction) {
 
 const msg = { error: 'Trop de tentatives. Veuillez patienter quelques minutes avant de réessayer.', code: 'RATE_LIMIT' };
 export const loginLimiter = (max = 10) => rateLimit({ windowMs: 15 * 60 * 1000, limit: max, standardHeaders: true, legacyHeaders: false, message: msg });
-export const apiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message: msg });
+export const apiLimiter = rateLimit({ windowMs: 60 * 1000, limit: config.apiRateLimitPerMinute, standardHeaders: true, legacyHeaders: false, message: msg });

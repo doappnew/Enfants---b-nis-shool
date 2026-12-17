@@ -25,7 +25,7 @@ usersRouter.get('/', requirePerm('users.manage'), ah(async (req, res) => {
   if (q.schoolId) { assertSchool(req.user!, q.schoolId); conds.push(eq(schema.users.schoolId, q.schoolId)); }
   else if (ids !== null) conds.push(ids.length ? inArray(schema.users.schoolId, ids) : sql`false`);
   if (q.role) conds.push(eq(schema.users.role, q.role as never));
-  res.json({ users: await db.select(safe).from(schema.users).where(and(...conds)).orderBy(schema.users.lastName) });
+  res.json({ users: await db.select(safe).from(schema.users).where(and(...conds)).orderBy(schema.users.lastName).limit(1000) });
 }));
 
 usersRouter.post('/', requirePerm('users.manage'), ah(async (req, res) => {
