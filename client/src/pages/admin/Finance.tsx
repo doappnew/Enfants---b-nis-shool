@@ -50,6 +50,7 @@ export function FinanceDashboard() {
   return (
     <>
       <Header title="Finances" sub="Vue d'ensemble de l'année : facturé, encaissé, reste à recouvrer." y={y} />
+      {schoolId && <PiSettings schoolId={schoolId} />}
       {err && <div className="mb-4"><Alert>{err}</Alert></div>}{msg && <div className="mb-4"><Alert kind="success">{msg}</Alert></div>}
       {y.none ? <Alert kind="info">Créez d'abord une année scolaire.</Alert> : <Loadable loading={s.loading || y.loading} error={s.error ?? y.error} retry={s.reload}>{d && <div className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Kpi label="Facturé" value={fmtMoney(d.invoiced)} /><Kpi label="Encaissé" value={`${fmtMoney(d.collected)} (${pct} %)`} tone="text-success-700" /><Kpi label="Reste à recouvrer" value={fmtMoney(d.outstanding)} tone="text-amber-700" /><Kpi label="Dont en retard" value={fmtMoney(d.overdue)} tone={d.overdue ? 'text-red-700' : 'text-slate-700'} /></div>
@@ -68,6 +69,26 @@ export function FinanceDashboard() {
 
 /* ───────────── Barème des frais ───────────── */
 interface Fee { id: string; label: string; kind: string; amount: number; optional: boolean; active: boolean; levelName: string | null }
+/** Taux FCFA/Pi et activation du paiement en Pi, par établissement (décision de la direction, tracée dans le journal d'audit). */
+function PiSettings({ schoolId }: { schoolId: string }) {
+  const { can } = useAuth(); const edit = can('finance.adjust');
+  const st = useAsync(() => api<{ enabled: boolean; rateFcfa: number | null; network: string; sandbox: boolean; apiKeyConfigured: boolean; surface: string }>(`/pi/settings?schoolId=${schoolId}`), [schoolId]);
+  const [err, setErr] = useState(''); const [ok, setOk] = useState('');
+  const save = async (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); setErr(''); setOk(''); const f = new FormData(e.currentTarget); const rate = Number(f.get('rate'));
+    try { await api('/pi/settings', { method: 'PUT', body: { schoolId, enabled: f.get('enabled') === 'on', rateFcfa: rate > 0 ? Math.trunc(rate) : null } }); setOk('Réglages enregistrés.'); st.reload(); } catch (x) { setErr(errMsg(x)); } };
+  const d = st.data;
+  return (
+    <Card className="mb-5"><h3 className="mb-1 font-bold text-navy-800">Paiement en Pi Network</h3>
+      <p className="mb-3 text-sm text-slate-600">Les factures restent en FCFA. Le parent voit le montant en Pi calculé avec le taux ci-dessous, fixé par l'établissement (à faire valider par la direction et la comptabilité). Réseau actuel : <b>{d?.network === 'mainnet' ? 'Mainnet (réel)' : 'Testnet (essai)'}</b>{d && !d.apiKeyConfigured && d.surface !== 'backoffice' && <span className="text-amber-700"> — clé API Pi non configurée sur le serveur</span>}.</p>
+      {err && <div className="mb-2"><Alert>{err}</Alert></div>}{ok && <div className="mb-2"><Alert kind="success">{ok}</Alert></div>}
+      <Loadable loading={st.loading} error={st.error} retry={st.reload}>{d && <form onSubmit={save} className="flex flex-wrap items-end gap-3" key={`${d.enabled}-${d.rateFcfa}`}>
+        <Field label="1 Pi vaut (FCFA)"><Input name="rate" type="number" min={1} step={1} defaultValue={d.rateFcfa ?? ''} disabled={!edit} /></Field>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" name="enabled" defaultChecked={d.enabled} disabled={!edit} className="h-5 w-5" />Activer le paiement en Pi</label>
+        {edit ? <Button type="submit">Enregistrer</Button> : <span className="text-xs text-slate-500">Réservé à la direction.</span>}
+      </form>}</Loadable></Card>
+  );
+}
+
 export function FinanceFees() {
   const { schoolId } = useSchool(); const y = useYear(schoolId); const { can } = useAuth(); const w = can('finance.write');
   const fees = useAsync(() => (y.yearId ? api<{ fees: Fee[] }>(`/finance/fees?schoolId=${schoolId}&schoolYearId=${y.yearId}`) : Promise.resolve({ fees: [] as Fee[] })), [schoolId, y.yearId]);

@@ -43,3 +43,11 @@ Moteur de calcul : fonctions pures dans `server/src/lib/grading.ts` (testées). 
 ## Phase 3 — Modèle comptable
 
 Montants en FCFA entiers. Source de vérité : `payment_transactions` (DEBIT, CREDIT, REMISE, REMBOURSEMENT, CORRECTION signée), liées à une facture, avec `externalId` unique (`invoice:<id>`, `payment:<id>`, `reversal:<id>`…) : rejouer une opération est impossible. Le statut d'une facture est recalculé depuis le journal (`refreshStatus`). Toute écriture se fait dans une transaction qui verrouille la facture (`SELECT … FOR UPDATE`). Numéros de facture et de reçu : compteurs atomiques (`counters`). Fonctions pures (lettres, retards, CSV) dans `lib/money.ts`. Phase 4 : le flux Pi écrira dans le même journal avec `externalId = payment:<id>` ; le crédit ne sera posté qu'après finalisation côté serveur.
+
+## Phase 4 — Paiements Pi
+- `lib/piApi.ts` : client de l'API Pi (clé `PI_API_KEY` serveur uniquement ; journaux : méthode, chemin masqué, statut, code Pi — jamais de secret).
+- `routes/pi.ts` : `POST /pi/intents` (le serveur décide du montant) → `/approve` → `/complete` ; `/cancel`, `/incomplete`, réglages `/settings`.
+- Table `pi_payment_intents` : une intention par tentative (taux, montant FCFA et Pi, txid unique, statut). Le crédit réel est un `payments` + une écriture `CREDIT` du grand livre (voir Phase 3), avec reçu.
+- Réservation : un paiement Pi ouvert (30 min) réserve son montant ; la caisse, les remises et l'annulation de facture en tiennent compte.
+- Cas limite (facture soldée entre-temps) : seul le dû est crédité, le surplus est tracé (`pi.surplus`) et la caisse est alertée pour un remboursement manuel (les remboursements Pi → utilisateur ne sont pas disponibles par défaut).
+- Surfaces : `APP_SURFACE=pi|backoffice|full` (voir docs/PI_NETWORK_EXIGENCES.md §7).

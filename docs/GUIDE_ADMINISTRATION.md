@@ -40,3 +40,17 @@ Ne publiez jamais de nom ou de photo d'élève sans l'autorisation écrite de se
 4. **Encaisser** : ouvrez la facture de l'élève → *Encaisser un paiement*. Pour un virement ou Mobile Money, la référence est obligatoire. Le reçu PDF est disponible immédiatement, pour la caisse et pour le parent.
 5. **Erreur de saisie ?** On ne supprime rien : *Annuler* le paiement (motif obligatoire) puis ressaisir. L'historique reste visible dans le journal de la facture.
 6. **Difficultés de paiement** : créez un échéancier ; la direction peut accorder un moratoire sur une échéance. Le bouton *Envoyer les rappels* du tableau de bord prévient les parents en retard (une fois par semaine au plus).
+
+## Phase 4 — Activer le paiement en Pi (direction)
+1. Barème des frais → carte « Paiement en Pi Network » : saisir « 1 Pi vaut … FCFA », cocher « Activer », enregistrer. Chaque changement est tracé dans le journal d'audit. Faire valider le taux par la comptabilité.
+2. Le parent se connecte avec Pi (Pi Browser), choisit le montant, voit le montant exact en Pi, signe. Le reçu apparaît dès que Pi a confirmé.
+3. Un paiement Pi qui dépasse le dû (facture réglée entre-temps) génère une alerte « Paiement Pi en surplus » : rembourser manuellement depuis le portefeuille de l'école, puis passer l'écriture de correction.
+4. Tant que l'application est sur Testnet, aucun vrai Pi n'est utilisé : ne jamais annoncer ces paiements comme réels aux familles.
+
+## Mise en route Testnet (par le propriétaire de l'application)
+1. Developer Portal → créer l'application **Testnet** (le nom ne doit pas contenir « Pi »), URL = celle du déploiement `APP_SURFACE=pi`.
+2. Copier le contenu de `validation-key.txt` dans `PI_VALIDATION_KEY`, redéployer, cliquer « Verify domain » (dans le Pi Browser).
+3. Créer le portefeuille de l'application (la clé secrète S… reste chez vous, ne la communiquez jamais) ; renseigner l'adresse publique G… dans `PI_APP_WALLET`.
+4. Générer la clé API de **cette** application → variable `PI_API_KEY` du serveur (jamais dans Git ni dans le navigateur). `PI_NETWORK=testnet`.
+5. Ouvrir l'application dans le Pi Browser, se connecter, payer un petit montant ; vérifier le paiement sur https://blockexplorer.minepi.com/testnet/ et le reçu dans l'application.
+6. Point à confirmer en Testnet : le moment exact où `transaction_verified` devient vrai par rapport à `/complete` (non documenté).

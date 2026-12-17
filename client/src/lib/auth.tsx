@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { api } from './api';
 
 export interface Me {
-  user: { id: string; email: string; firstName: string; lastName: string; role: string; schoolId: string | null };
+  user: { id: string; email: string | null; firstName: string; lastName: string; role: string; schoolId: string | null; piUsername?: string | null; needsProfile?: boolean };
   permissions: string[];
   schools: { id: string; name: string; code: string }[];
 }

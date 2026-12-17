@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import { Alert, Button, Card, Field, Input } from '../components/ui';
 import { Logo } from '../components/Logo';
 import { t } from '../i18n';
+import { piAuthenticate, usePublicConfig } from '../lib/pi';
 
 function Frame({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -19,32 +20,68 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
 const home = (role: string) => (['PARENT', 'ELEVE'].includes(role) ? '/parent' : role === 'ENSEIGNANT' ? '/enseignant' : '/admin');
 
 export function Login() {
-  const { me, refresh } = useAuth(); const nav = useNavigate();
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const { me, refresh } = useAuth(); const nav = useNavigate(); const cfg = usePublicConfig();
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [piBusy, setPiBusy] = useState(false);
   if (me) return <Navigate to={home(me.user.role)} replace />;
+  if (!cfg) return <Frame title={t('auth.loginTitle')}><p className="text-sm text-slate-500">Chargement…</p></Frame>;
+  const piOnly = cfg.surface === 'pi'; const piShown = cfg.surface !== 'backoffice'; const emailShown = cfg.surface !== 'pi';
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setErr(''); setBusy(true);
     const f = new FormData(e.currentTarget);
     try { await api('/auth/login', { body: { email: f.get('email'), password: f.get('password') } }); await refresh(); nav('/'); }
     catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
   };
+  const piLogin = async () => {
+    setErr(''); setPiBusy(true);
+    try { const accessToken = await piAuthenticate(cfg); await api('/auth/pi', { body: { accessToken } }); await refresh(); nav('/'); }
+    catch (x) { setErr(errMsg(x)); } finally { setPiBusy(false); }
+  };
   return (
     <Frame title={t('auth.loginTitle')}>
-      <form onSubmit={submit} className="space-y-4">
+      <div className="space-y-4">
         {err && <Alert>{err}</Alert>}
-        <Field label={t('auth.email')}><Input name="email" type="email" autoComplete="email" required /></Field>
-        <Field label={t('auth.password')}><Input name="password" type="password" autoComplete="current-password" required /></Field>
-        <Button type="submit" busy={busy} className="w-full">{t('nav.login')}</Button>
-        <div className="flex justify-between text-sm"><Link className="text-navy-700 underline" to="/mot-de-passe-oublie">{t('auth.forgot')}</Link><Link className="font-semibold text-navy-700 underline" to="/inscription">{t('nav.register')}</Link></div>
+        {cfg.pi.network === 'testnet' && piShown && <Alert kind="info">Version d'essai (Testnet) : aucun vrai Pi n'est utilisé.</Alert>}
+        {piShown && <Button type="button" busy={piBusy} variant="gold" className="w-full" onClick={piLogin}>Se connecter avec Pi</Button>}
+        {piOnly && <p className="text-xs text-slate-500">Espace réservé aux parents. Ouvrez cette application dans le Pi Browser. Seuls votre identifiant Pi et le nom que vous indiquerez sont utilisés. En vous connectant, vous acceptez la <Link className="underline" to="/confidentialite">politique de confidentialité</Link> et les <Link className="underline" to="/conditions">conditions d'utilisation</Link>.</p>}
+        {piShown && emailShown && <p className="text-center text-xs uppercase tracking-wide text-slate-400">ou</p>}
+        {emailShown && <form onSubmit={submit} className="space-y-4">
+          <Field label={t('auth.email')}><Input name="email" type="email" autoComplete="email" required /></Field>
+          <Field label={t('auth.password')}><Input name="password" type="password" autoComplete="current-password" required /></Field>
+          <Button type="submit" busy={busy} className="w-full">{t('nav.login')}</Button>
+          <div className="flex justify-between text-sm"><Link className="text-navy-700 underline" to="/mot-de-passe-oublie">{t('auth.forgot')}</Link>{cfg.surface !== 'backoffice' && <Link className="font-semibold text-navy-700 underline" to="/inscription">{t('nav.register')}</Link>}</div>
+        </form>}
+      </div>
+    </Frame>
+  );
+}
+
+/** Après la première connexion Pi : seul le nom d'état civil du parent est demandé (nécessaire au dossier scolaire). */
+export function CompleteProfile() {
+  const { refresh, logout } = useAuth();
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); setErr(''); setBusy(true); const f = new FormData(e.currentTarget);
+    try { await api('/auth/profile', { method: 'PATCH', body: { firstName: f.get('firstName'), lastName: f.get('lastName') } }); await refresh(); }
+    catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
+  };
+  return (
+    <Frame title="Bienvenue">
+      <form onSubmit={submit} className="space-y-4">
+        <p className="text-sm text-slate-600">Pour établir le dossier de votre enfant, indiquez votre nom tel qu'il figure sur vos documents. Nous ne demandons rien d'autre.</p>
+        {err && <Alert>{err}</Alert>}
+        <div className="grid grid-cols-2 gap-3"><Field label={t('auth.firstName')}><Input name="firstName" required autoComplete="given-name" /></Field><Field label={t('auth.lastName')}><Input name="lastName" required autoComplete="family-name" /></Field></div>
+        <Button type="submit" busy={busy} className="w-full">{t('common.save')}</Button>
+        <button type="button" className="w-full text-center text-sm text-slate-500 underline" onClick={() => void logout()}>Me déconnecter</button>
       </form>
     </Frame>
   );
 }
 
 export function Register() {
-  const { me, refresh } = useAuth(); const nav = useNavigate();
+  const { me, refresh } = useAuth(); const nav = useNavigate(); const cfg = usePublicConfig();
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const justRegistered = useRef(false);
+  if (cfg && cfg.surface !== 'full') return <Navigate to="/connexion" replace />;
   if (me && !justRegistered.current) return <Navigate to={home(me.user.role)} replace />;
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setErr(''); setBusy(true);
@@ -117,6 +154,23 @@ export function Privacy() {
       <p>La photo ou la vidéo d'un mineur n'est publiée que si son parent a donné une autorisation explicite, que vous pouvez modifier à tout moment depuis « Mes enfants ».</p>
       <h2 className="text-xl font-bold text-navy-800">Vos droits</h2>
       <p>Vous pouvez demander l'accès, la rectification ou la suppression de vos données en contactant l'établissement.</p>
+      <h2 className="text-xl font-bold text-navy-800">Connexion et paiements Pi Network</h2>
+      <p>Si vous utilisez Pi, nous recevons uniquement votre identifiant Pi et votre nom d'utilisateur Pi, ainsi que les paiements que vous effectuez (montant, identifiant de transaction). Nous ne demandons ni votre adresse de portefeuille, ni vos clés, et nous n'en avons jamais besoin.</p>
+    </div>
+  );
+}
+
+export function Terms() {
+  return (
+    <div className="mx-auto max-w-3xl space-y-4 px-4 py-12 text-slate-700">
+      <h1 className="text-3xl font-extrabold text-navy-800">Conditions d'utilisation</h1>
+      <Alert kind="info">Ce texte est un modèle de travail. Il doit être relu et validé par la direction et un conseil juridique avant la mise en production.</Alert>
+      <h2 className="text-xl font-bold text-navy-800">Usage</h2>
+      <p>Cet espace permet aux parents de suivre la scolarité de leurs enfants, de consulter les résultats et de régler les frais de scolarité. Chaque parent ne consulte que les dossiers de ses propres enfants.</p>
+      <h2 className="text-xl font-bold text-navy-800">Paiements en Pi</h2>
+      <p>Les frais sont facturés en FCFA. Le montant en Pi est calculé selon le taux fixé par l'établissement au moment du paiement et affiché avant que vous ne validiez. Un paiement n'est enregistré, et un reçu n'est émis, qu'après confirmation par le réseau Pi. Une transaction Pi est définitive : en cas d'erreur, un remboursement est traité par l'établissement, manuellement, après vérification.</p>
+      <h2 className="text-xl font-bold text-navy-800">Responsabilités</h2>
+      <p>L'établissement reste responsable de la gestion de la scolarité. Pi Network n'est pas partie aux relations entre les familles et l'établissement.</p>
     </div>
   );
 }

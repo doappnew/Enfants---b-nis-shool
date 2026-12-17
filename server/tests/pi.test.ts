@@ -64,7 +64,7 @@ describe('réglages et connexion Pi', () => {
     expect(r.status).toBe(201); expect(r.body.user).toMatchObject({ email: null, role: 'PARENT', piUsername: 'nouveau', needsProfile: true });
     const [u] = await db.select().from(schema.users).where(eq(schema.users.piUid, 'uid-new'));
     expect(u.email).toBeNull(); expect(u.passwordHash).toBeNull(); expect(u.phone).toBeNull();
-    expect((await ag.get('/api/auth/me')).body.user.needsProfile).toBe(true);
+    expect((await ag.get('/api/auth/me')).body.user).toMatchObject({ needsProfile: true, piUsername: 'nouveau' });
     expect((await ag.patch('/api/auth/profile').send({ firstName: 'Koffi', lastName: 'Adjovi' })).body.user.firstName).toBe('Koffi');
     expect((await request(createApp()).post('/api/auth/pi').send({ accessToken: 'token-user-new-0003' })).status).toBe(200); // même compte, pas de doublon
     expect(await db.select().from(schema.users).where(eq(schema.users.piUid, 'uid-new'))).toHaveLength(1);

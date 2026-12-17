@@ -96,13 +96,14 @@ authRouter.post('/logout', authenticate, ah(async (req, res) => {
 
 authRouter.get('/me', authenticate, ah(async (req, res) => {
   const u = req.user!;
+  const [piRow] = await db.select({ piUid: schema.users.piUid, piUsername: schema.users.piUsername }).from(schema.users).where(eq(schema.users.id, u.id));
   const schools = u.schoolIds === null
     ? await db.select({ id: schema.schools.id, name: schema.schools.name, code: schema.schools.code }).from(schema.schools)
     : u.schoolIds.length
       ? await db.select({ id: schema.schools.id, name: schema.schools.name, code: schema.schools.code }).from(schema.schools).where(sql`${schema.schools.id} in ${u.schoolIds}`)
       : [];
   res.json({
-    user: { id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, role: u.role, schoolId: u.schoolId, needsProfile: u.role === 'PARENT' && !u.firstName },
+    user: { id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, role: u.role, schoolId: u.schoolId, needsProfile: u.role === 'PARENT' && !u.firstName, piUsername: piRow?.piUid ? (piRow.piUsername ?? '') : null },
     permissions: [...u.perms], schools,
   });
 }));

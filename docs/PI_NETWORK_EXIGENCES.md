@@ -130,3 +130,7 @@ Montants minimum/maximum d'un paiement ; taille de la mémo et des métadonnées
 - SDK client : https://pi-apps.github.io/pi-sdk-docs/pi-sdk/sdk-reference
 - Erreurs courantes : https://pi-apps.github.io/pi-sdk-docs/CommonMistakes
 - Conditions d'utilisation développeur (version de janvier 2023, reprise sur un forum, à relire dans sa version officielle à jour) : https://reddit.birdcat.cafe/r/PiNetworkNews/comments/10h0s0e/pi_network_developer_terms_of_use
+
+
+## Point à confirmer en Testnet
+Le moment où `transaction_verified` passe à vrai avant `/complete` n'est pas documenté : le serveur appelle `/complete` avec le txid donné par Pi (jamais celui du navigateur seul) et ne crédite que si Pi confirme `developer_completed`. À observer lors des premiers essais Testnet.
