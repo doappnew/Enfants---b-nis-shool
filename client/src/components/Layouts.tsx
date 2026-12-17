@@ -10,40 +10,44 @@ import { Button } from './ui';
 export function PublicLayout() {
   const { me, space } = useAuth(); const dest = space ? SPACE_HOME[space] : '/'; const isStaff = space !== 'parent';
   const loc = useLocation();
-  const links = [['/#ecole', t('nav.about')], ['/#enseignements', t('nav.levels')], ['/#actualites', t('nav.news')], ['/#contact', t('nav.contact')]];
+  const links: [string, string][] = [['/ecole', t('nav.about')], ['/enseignements', t('nav.levels')], ['/admission', 'Admission'], ['/vie-scolaire', 'Vie scolaire'], ['/contact', t('nav.contact')]];
   const tabs: [string, string, ReactNode][] = [
-    ['/', t('nav.home'), <Home key="h" className="h-5 w-5" />], ['/#ecole', t('nav.about'), <School key="e" className="h-5 w-5" />],
-    ['/#enseignements', 'Parcours', <Route key="p" className="h-5 w-5" />], ['/#contact', t('nav.contact'), <Phone key="c" className="h-5 w-5" />],
-    [me ? dest : '/connexion', me ? (isStaff ? 'Espace' : 'Mon espace') : t('nav.login'), <UserRound key="u" className="h-5 w-5" />],
+    ['/', t('nav.home'), <Home key="h" className="h-5 w-5" />], ['/ecole', t('nav.about'), <School key="e" className="h-5 w-5" />],
+    ['/enseignements', 'Cours', <Route key="p" className="h-5 w-5" />], ['/admission', 'Admission', <FileText key="a" className="h-5 w-5" />],
+    ['/vie-scolaire', 'Actualités', <Newspaper key="n" className="h-5 w-5" />],
   ];
-  const onHome = loc.pathname === '/';
+  const is = (to: string) => (to === '/' ? loc.pathname === '/' : loc.pathname === to || loc.pathname.startsWith(to + '/'));
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5">
           <Link to="/" aria-label="Accueil"><Logo compact /></Link>
-          <nav className="hidden items-center gap-7 md:flex" aria-label="Navigation principale">
-            {links.map(([h, l]) => <a key={h} href={h} className="font-medium text-slate-700 transition hover:text-navy-700">{l}</a>)}
-            {me ? <Link to={dest}><Button size="sm">{isStaff ? t('nav.admin') : t('nav.parentSpace')}</Button></Link> : <>
-              <Link to="/connexion" className="font-semibold text-navy-800">{t('nav.login')}</Link>
-              <Link to="/inscription"><Button variant="gold" size="sm">{t('nav.register')}</Button></Link></>}
+          <nav className="hidden items-center gap-6 lg:flex" aria-label="Navigation principale">
+            {links.map(([h, l]) => <NavLink key={h} to={h} className={({ isActive }) => `border-b-2 py-1 font-semibold transition ${isActive ? 'border-gold-500 text-navy-800' : 'border-transparent text-slate-600 hover:text-navy-700'}`}>{l}</NavLink>)}
           </nav>
-          {!me && <Link to="/inscription" className="rounded-full bg-gold-500 px-4 py-2 text-sm font-bold text-navy-900 md:hidden">{t('nav.register')}</Link>}
+          <div className="flex items-center gap-2">
+            <Link to="/contact" className="rounded-full p-2.5 text-navy-800 ring-1 ring-slate-200 lg:hidden" aria-label="Contact"><Phone className="h-5 w-5" /></Link>
+            {me ? <Link to={dest}><Button size="sm">{isStaff ? t('nav.admin') : t('nav.parentSpace')}</Button></Link> : <>
+              <Link to="/connexion" className="hidden font-semibold text-navy-800 sm:block">{t('nav.login')}</Link>
+              <Link to="/connexion" className="rounded-full bg-navy-800 px-4 py-2 text-sm font-bold text-white sm:hidden">{t('nav.login')}</Link>
+              <Link to="/inscription" className="hidden sm:block"><Button variant="gold" size="sm">{t('nav.register')}</Button></Link></>}
+          </div>
         </div>
       </header>
       <main className="flex-1 pb-20 md:pb-0"><Outlet /></main>
       <footer className="bg-navy-900 pb-24 pt-10 text-sm text-navy-200 md:pb-10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4">
-          <Logo light />
-          <p>© {new Date().getFullYear()} ENFANTS BÉNIS Schools — Bénin · <Link className="underline" to="/confidentialite">Politique de confidentialité</Link> · <Link className="underline" to="/conditions">Conditions</Link></p>
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 md:grid-cols-3">
+          <div><Logo light /><p className="mt-3 max-w-xs">Apprendre · Grandir · Réussir. Du maternel au secondaire, technique et professionnel.</p></div>
+          <ul className="grid grid-cols-2 gap-2">{links.map(([h, l]) => <li key={h}><Link className="hover:text-white" to={h}>{l}</Link></li>)}<li><Link className="hover:text-white" to="/connexion">Connexion</Link></li></ul>
+          <p>© {new Date().getFullYear()} ENFANTS BÉNIS Schools — Bénin<br /><Link className="underline" to="/confidentialite">Politique de confidentialité</Link> · <Link className="underline" to="/conditions">Conditions</Link></p>
         </div>
       </footer>
       <nav aria-label="Onglets" className="tabbar safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden">
         <ul className="grid grid-cols-5">
-          {tabs.map(([to, label, icon], i) => {
-            const active = i === 0 ? onHome && !loc.hash : i === 4 ? loc.pathname !== '/' : loc.hash === to.replace('/', '');
-            return <li key={to}><a href={to} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${active ? 'text-navy-800' : 'text-slate-500'}`}>
-              <span className={`rounded-full px-4 py-1 transition ${active ? 'bg-gold-100 text-navy-800' : ''}`}>{icon}</span>{label}</a></li>;
+          {tabs.map(([to, label, icon]) => {
+            const active = is(to);
+            return <li key={to}><Link to={to} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${active ? 'text-navy-800' : 'text-slate-500'}`}>
+              <span className={`rounded-full px-4 py-1 transition ${active ? 'bg-gold-100 text-navy-800' : ''}`}>{icon}</span>{label}</Link></li>;
           })}
         </ul>
       </nav>

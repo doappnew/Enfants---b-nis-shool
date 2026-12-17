@@ -22,6 +22,12 @@ publicRouter.get('/schools', ah(async (_req, res) => {
   res.json({ schools: rows.map(({ settings, ...r }) => ({ ...r, vitrine: (settings as { vitrine?: object }).vitrine ?? {} })) });
 }));
 
+/** Prochaines ouvertures : uniquement le nom des établissements non encore actifs. */
+publicRouter.get('/upcoming', ah(async (_req, res) => {
+  const rows = await db.select({ name: schema.schools.name }).from(schema.schools).where(eq(schema.schools.active, false)).orderBy(asc(schema.schools.name));
+  res.json({ upcoming: rows.map((r) => r.name) });
+}));
+
 publicRouter.get('/schools/:id/enrollment-options', ah(async (req, res) => {
   const id = z.string().uuid().safeParse(req.params.id);
   if (!id.success) throw notFound();
@@ -31,6 +37,23 @@ publicRouter.get('/schools/:id/enrollment-options', ah(async (req, res) => {
   const years = await db.select({ id: schema.schoolYears.id, label: schema.schoolYears.label, current: schema.schoolYears.current }).from(schema.schoolYears).where(and(eq(schema.schoolYears.schoolId, id.data), eq(schema.schoolYears.archived, false))).orderBy(desc(schema.schoolYears.startDate));
   const classes = await db.select({ id: schema.classes.id, name: schema.classes.name, levelId: schema.classes.levelId, schoolYearId: schema.classes.schoolYearId }).from(schema.classes).where(and(eq(schema.classes.schoolId, id.data), eq(schema.classes.archived, false))).orderBy(asc(schema.classes.name));
   res.json({ school: { id: school.id, name: school.name }, requiredDocuments: (school.settings as { requiredDocuments?: string[] }).requiredDocuments ?? [], levels, years, classes });
+}));
+
+/** Barème public des frais de l'année en cours (publié tel que saisi par l'administration ; aucune donnée personnelle). */
+publicRouter.get('/fees', ah(async (req, res) => {
+  const q = parse(z.object({ schoolId: z.string().uuid().optional() }), req.query);
+  const [school] = q.schoolId
+    ? await db.select({ id: schema.schools.id, name: schema.schools.name }).from(schema.schools).where(and(eq(schema.schools.id, q.schoolId), eq(schema.schools.active, true)))
+    : await db.select({ id: schema.schools.id, name: schema.schools.name }).from(schema.schools).where(eq(schema.schools.active, true)).orderBy(asc(schema.schools.name)).limit(1);
+  if (!school) return res.json({ school: null, year: null, fees: [] });
+  const [year] = await db.select({ id: schema.schoolYears.id, label: schema.schoolYears.label }).from(schema.schoolYears).where(and(eq(schema.schoolYears.schoolId, school.id), eq(schema.schoolYears.current, true)));
+  if (!year) return res.json({ school, year: null, fees: [] });
+  const rows = await db.select({
+    order: schema.levels.order, level: schema.levels.name, position: schema.levels.position, label: schema.fees.label, kind: schema.fees.kind, amount: schema.fees.amount, optional: schema.fees.optional,
+  }).from(schema.fees).innerJoin(schema.levels, eq(schema.levels.id, schema.fees.levelId))
+    .where(and(eq(schema.fees.schoolId, school.id), eq(schema.fees.schoolYearId, year.id), eq(schema.fees.active, true), eq(schema.levels.active, true)))
+    .orderBy(asc(schema.levels.position), asc(schema.fees.kind));
+  res.json({ school, year, fees: rows });
 }));
 
 publicRouter.get('/announcements', ah(async (req, res) => {

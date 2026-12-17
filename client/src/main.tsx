@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import './index.css';
@@ -7,6 +7,11 @@ import { SchoolProvider } from './lib/school';
 import { AdminLayout, ParentLayout, PublicLayout, TeacherLayout } from './components/Layouts';
 import { Spinner, Alert } from './components/ui';
 import Home from './pages/Home';
+import School from './pages/public/School';
+import { LevelDetail, LevelsIndex } from './pages/public/Levels';
+import Admission from './pages/public/Admission';
+import Life from './pages/public/Life';
+import Contact from './pages/public/Contact';
 import { CompleteProfile, Forgot, Login, Privacy, Register, Reset, Terms } from './pages/Auth';
 import { ApplicationDetail, Applications, Children, NewApplication, ParentHome } from './pages/parent/Parent';
 import { AdminApplications, Audit, Classes, Dashboard, News, Notifications, Schools, Students, UsersPage, Years } from './pages/admin/Admin';
@@ -20,6 +25,16 @@ import { Broadcast, Gallery } from './pages/admin/Content';
 import { CalendarPanel } from './components/Pedago';
 import { PageTitle } from './components/ui';
 import { t } from './i18n';
+
+/** Remonte en haut à chaque changement de page et gère les ancres (#paiement, #galerie…). */
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) { const el = document.getElementById(hash.slice(1)); if (el) { el.scrollIntoView({ behavior: 'smooth' }); return; } }
+    window.scrollTo(0, 0);
+  }, [pathname, hash]);
+  return null;
+}
 
 function Guard({ space, children }: { space: 'parent' | 'teacher' | 'admin'; children: React.ReactNode }) {
   const { me, loading, space: mine } = useAuth(); const loc = useLocation();
@@ -45,9 +60,16 @@ const mount = () => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
+        <ScrollManager />
         <Routes>
           <Route element={<PublicLayout />}>
             <Route index element={<Home />} />
+            <Route path="ecole" element={<School />} />
+            <Route path="enseignements" element={<LevelsIndex />} />
+            <Route path="enseignements/:slug" element={<LevelDetail />} />
+            <Route path="admission" element={<Admission />} />
+            <Route path="vie-scolaire" element={<Life />} />
+            <Route path="contact" element={<Contact />} />
             <Route path="connexion" element={<Login />} />
             <Route path="inscription" element={<Register />} />
             <Route path="mot-de-passe-oublie" element={<Forgot />} />

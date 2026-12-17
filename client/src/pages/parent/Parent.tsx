@@ -134,6 +134,7 @@ export function NewApplication() {
       <Loadable loading={kids.loading || schools.loading} error={kids.error || schools.error} retry={() => { kids.reload(); schools.reload(); }}>
         {!kids.data?.children.length ? <Alert kind="info">Ajoutez d'abord votre enfant dans <Link className="underline" to="/parent/enfants">Mes enfants</Link>.</Alert> : (
           <Card><form onSubmit={submit} className="space-y-4">
+            <Alert kind="info"><b>Avant de commencer :</b> choisissez l'établissement, l'année et le niveau. Après l'envoi, vous pourrez joindre l'acte de naissance, la photo d'identité et, si l'enfant était déjà scolarisé, son dernier bulletin. <Link className="font-semibold underline" to="/admission">Voir le détail et les frais</Link>.</Alert>
             {err && <Alert>{err}</Alert>}
             <Field label="Enfant"><Select name="studentId" required defaultValue="">{<option value="" disabled>Choisir…</option>}{kids.data.children.map((c) => <option key={c.id} value={c.id}>{c.firstName} {c.lastName}</option>)}</Select></Field>
             <Field label="Établissement"><Select required value={schoolId} onChange={(e) => { setSchoolId(e.target.value); setLevelId(''); setYearId(''); }}><option value="" disabled>Choisir…</option>{schools.data?.schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
