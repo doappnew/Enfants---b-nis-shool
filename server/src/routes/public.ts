@@ -10,7 +10,7 @@ export const publicRouter = Router();
 
 /** Configuration publique du client : surface déployée et réseau Pi. Aucun secret ici. */
 publicRouter.get('/config', (_req, res) => res.json({
-  surface: config.appSurface,
+  surface: config.appSurface, unit: config.accountingUnit,
   pi: { enabled: config.appSurface !== 'backoffice', network: config.pi.network, sandbox: config.pi.sandbox },
 }));
 

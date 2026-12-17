@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Download as DownloadIcon, Baby, Plus, FileText, Upload, Trash2, Download, CheckCircle2, Clock } from 'lucide-react';
-import { api, errMsg, fmtDate, fmtDay, fmtMoney } from '../../lib/api';
+import { api, errMsg, fmtDate, fmtDay, fmtMoney, unitName } from '../../lib/api';
 import { useAsync } from '../../lib/useAsync';
 import { useAuth } from '../../lib/auth';
 import { Alert, Badge, Button, Card, Empty, Field, Input, Loadable, PageTitle, Select, Textarea } from '../../components/ui';
@@ -262,9 +262,9 @@ function PiPayBox({ invoice, pi, onDone }: { invoice: FinInvoice; pi: PiInfo; on
   return (
     <div className="mt-3 rounded-xl bg-gold-50 p-3 ring-1 ring-gold-200" data-testid="pi-box">
       <p className="text-sm font-semibold text-navy-800">Payer en Pi{pi.network === 'testnet' && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800">TESTNET — aucun vrai Pi</span>}</p>
-      <p className="mt-1 text-xs text-slate-600">Taux fixé par l'école : 1 Pi = {fmtMoney(pi.rateFcfa!)}. Le montant exact en Pi est confirmé avant la signature.</p>
+      <p className="mt-1 text-xs text-slate-600">{unitName() === 'Pi' ? 'Les tarifs sont exprimés directement en Pi (phase de test).' : `Taux fixé par l'école : 1 Pi = ${fmtMoney(pi.rateFcfa!)}.`} Le montant exact en Pi est confirmé avant la signature.</p>
       <div className="mt-2 flex flex-wrap items-end gap-3">
-        <Field label="Montant à payer (FCFA)"><Input type="number" inputMode="numeric" min={1} max={invoice.outstanding} step={1} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Montant en FCFA" /></Field>
+        <Field label={`Montant à payer (${unitName()})`}><Input type="number" inputMode="numeric" min={1} max={invoice.outstanding} step={1} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Montant en FCFA" /></Field>
         <p className="pb-2 text-lg font-extrabold text-navy-800" data-testid="pi-amount">{valid ? fmtPi(piAmount(amount, pi.rateFcfa!)) : '—'}</p>
         <Button type="button" variant="gold" busy={busy} disabled={!valid} onClick={pay}>Payer en Pi</Button>
       </div>

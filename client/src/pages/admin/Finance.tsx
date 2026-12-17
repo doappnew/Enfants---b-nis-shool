@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Download, FilePlus2, Mail, Plus, Receipt, Send, Trash2 } from 'lucide-react';
 import { ExportLinks } from './Content';
-import { api, errMsg, fmtDate, fmtDay, fmtMoney } from '../../lib/api';
+import { api, errMsg, fmtDate, fmtDay, fmtMoney, unitName } from '../../lib/api';
 import { useAsync } from '../../lib/useAsync';
 import { useAuth } from '../../lib/auth';
 import { SchoolSelect, useSchool } from '../../lib/school';
@@ -74,21 +74,30 @@ interface Fee { id: string; label: string; kind: string; amount: number; optiona
 /** Taux FCFA/Pi et activation du paiement en Pi, par établissement (décision de la direction, tracée dans le journal d'audit). */
 function PiSettings({ schoolId }: { schoolId: string }) {
   const { can } = useAuth(); const edit = can('finance.adjust');
-  const st = useAsync(() => api<{ enabled: boolean; rateFcfa: number | null; network: string; sandbox: boolean; apiKeyConfigured: boolean; surface: string }>(`/pi/settings?schoolId=${schoolId}`), [schoolId]);
+  const st = useAsync(() => api<{ enabled: boolean; rateFcfa: number | null; unit?: string; network: string; sandbox: boolean; apiKeyConfigured: boolean; surface: string }>(`/pi/settings?schoolId=${schoolId}`), [schoolId]);
   const [err, setErr] = useState(''); const [ok, setOk] = useState('');
   const save = async (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); setErr(''); setOk(''); const f = new FormData(e.currentTarget); const rate = Number(f.get('rate'));
     try { await api('/pi/settings', { method: 'PUT', body: { schoolId, enabled: f.get('enabled') === 'on', rateFcfa: rate > 0 ? Math.trunc(rate) : null } }); setOk('Réglages enregistrés.'); st.reload(); } catch (x) { setErr(errMsg(x)); } };
   const d = st.data;
   return (
     <Card className="mb-5"><h3 className="mb-1 font-bold text-navy-800">Paiement en Pi Network</h3>
-      <p className="mb-3 text-sm text-slate-600">Les factures restent en FCFA. Le parent voit le montant en Pi calculé avec le taux ci-dessous, fixé par l'établissement (à faire valider par la direction et la comptabilité). Réseau actuel : <b>{d?.network === 'mainnet' ? 'Mainnet (réel)' : 'Testnet (essai)'}</b>{d && !d.apiKeyConfigured && d.surface !== 'backoffice' && <span className="text-amber-700"> — clé API Pi non configurée sur le serveur</span>}.</p>
+      <p className="mb-3 text-sm text-slate-600">Le parent voit le montant en Pi calculé avec le taux ci-dessous, fixé par l'établissement (à faire valider par la direction et la comptabilité). Réseau actuel : <b>{d?.network === 'mainnet' ? 'Mainnet (réel)' : 'Testnet (essai)'}</b>{d && !d.apiKeyConfigured && d.surface !== 'backoffice' && <span className="text-amber-700"> — clé API Pi non configurée sur le serveur</span>}.</p>
       {err && <div className="mb-2"><Alert>{err}</Alert></div>}{ok && <div className="mb-2"><Alert kind="success">{ok}</Alert></div>}
       <Loadable loading={st.loading} error={st.error} retry={st.reload}>{d && <form onSubmit={save} className="flex flex-wrap items-end gap-3" key={`${d.enabled}-${d.rateFcfa}`}>
-        <Field label="1 Pi vaut (FCFA)"><Input name="rate" type="number" min={1} step={1} defaultValue={d.rateFcfa ?? ''} disabled={!edit} /></Field>
+        {d.unit === 'PI' ? <p className="max-w-sm text-sm text-slate-600">Phase de test : les tarifs sont saisis directement en Pi, aucun taux n'est utilisé.</p> : <Field label="1 Pi vaut (FCFA)"><Input name="rate" type="number" min={1} step={1} defaultValue={d.rateFcfa ?? ''} disabled={!edit} /></Field>}
         <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" name="enabled" defaultChecked={d.enabled} disabled={!edit} className="h-5 w-5" />Activer le paiement en Pi</label>
         {edit ? <Button type="submit">Enregistrer</Button> : <span className="text-xs text-slate-500">Réservé à la direction.</span>}
       </form>}</Loadable></Card>
   );
+}
+
+/** Modification directe d'un montant du barème (les factures déjà émises ne changent jamais). */
+function AmountCell({ fee, onSaved }: { fee: { id: string; label: string; amount: number }; onSaved: () => void }) {
+  const [edit, setEdit] = useState(false); const [err, setErr] = useState('');
+  const save = async (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); setErr(''); const v = Number(new FormData(e.currentTarget).get('amount'));
+    try { await api(`/finance/fees/${fee.id}`, { method: 'PATCH', body: { amount: v } }); setEdit(false); onSaved(); } catch (x) { setErr(errMsg(x)); } };
+  if (!edit) return <button className="rounded-lg px-2 py-1 text-left hover:bg-slate-100" onClick={() => setEdit(true)} aria-label={`Modifier le montant de ${fee.label}`}>{fmtMoney(fee.amount)} <span className="text-xs text-navy-700 underline">modifier</span></button>;
+  return <form onSubmit={save} className="flex items-center gap-1"><Input name="amount" type="number" min={0} step={1} defaultValue={fee.amount} autoFocus className="!w-24 !py-1" aria-label="Nouveau montant" /><Button type="submit" size="sm">OK</Button><Button type="button" size="sm" variant="ghost" onClick={() => setEdit(false)}>×</Button>{err && <span className="text-xs text-red-700">{err}</span>}</form>;
 }
 
 export function FinanceFees() {
@@ -108,11 +117,11 @@ export function FinanceFees() {
         <div className="sm:col-span-2"><Field label="Intitulé"><Input name="label" required minLength={2} placeholder="ex. Scolarité annuelle" /></Field></div>
         <Field label="Niveau"><Select name="level" defaultValue=""><option value="">Tous les niveaux</option>{lv.data?.levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
         <Field label="Type"><Select name="kind" defaultValue="SCOLARITE">{Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
-        <Field label="Montant (FCFA)"><Input name="amount" type="number" min={0} step={500} required /></Field>
+        <Field label={`Montant (${unitName()})`}><Input name="amount" type="number" min={0} step={unitName() === 'Pi' ? 1 : 500} required /></Field>
         <Button type="submit"><Plus className="h-4 w-4" />Ajouter</Button>
         <label className="flex items-center gap-2 text-sm sm:col-span-6"><input type="checkbox" name="optional" className="h-5 w-5" />Frais facultatif (cantine, transport… : à ajouter à la main sur une facture)</label></form></Card>}
       <div className="mt-5"><Loadable loading={fees.loading || y.loading} error={fees.error} retry={fees.reload}>{!fees.data?.fees.length ? <Empty>Aucun frais configuré pour cette année.</Empty> :
-        <Table head={['Intitulé', 'Niveau', 'Type', 'Montant', 'État', '']}>{fees.data.fees.map((f) => <tr key={f.id} className={f.active ? '' : 'opacity-50'}><Td className="font-semibold">{f.label}{f.optional && <span className="ml-2 text-xs font-normal text-slate-500">(facultatif)</span>}</Td><Td>{f.levelName ?? 'Tous'}</Td><Td>{KINDS[f.kind]}</Td><Td>{fmtMoney(f.amount)}</Td>
+        <Table head={['Intitulé', 'Niveau', 'Type', 'Montant', 'État', '']}>{fees.data.fees.map((f) => <tr key={f.id} className={f.active ? '' : 'opacity-50'}><Td className="font-semibold">{f.label}{f.optional && <span className="ml-2 text-xs font-normal text-slate-500">(facultatif)</span>}</Td><Td>{f.levelName ?? 'Tous'}</Td><Td>{KINDS[f.kind]}</Td><Td>{w ? <AmountCell fee={f} onSaved={fees.reload} /> : fmtMoney(f.amount)}</Td>
           <Td>{w ? <button className="text-sm text-navy-700 underline" onClick={() => toggle(f)}>{f.active ? 'Actif' : 'Désactivé'}</button> : f.active ? 'Actif' : 'Désactivé'}</Td>
           <Td>{w && <button className="rounded-lg p-2 text-red-600 hover:bg-red-50" onClick={() => del(f.id)} aria-label={`Supprimer ${f.label}`}><Trash2 className="h-4 w-4" /></button>}</Td></tr>)}</Table>}</Loadable></div>
     </>
@@ -200,7 +209,7 @@ export function FinanceInvoice() {
               <Button variant="ghost" onClick={() => api(`/finance/invoices/${id}`, { method: 'DELETE' }).then(() => nav('/admin/factures')).catch((e) => setErr(errMsg(e)))}><Trash2 className="h-4 w-4" />Supprimer le brouillon</Button></div>}</Card>
 
           {open && can('finance.write') && <Card><h2 className="mb-3 font-bold text-navy-800">Encaisser un paiement</h2>
-            <form onSubmit={pay} className="grid gap-3 sm:grid-cols-5 sm:items-end"><Field label="Montant (FCFA)" hint={`Max. ${fmtMoney(inv.outstanding)}`}><Input name="amount" type="number" min={1} max={inv.outstanding} required defaultValue={inv.outstanding} /></Field>
+            <form onSubmit={pay} className="grid gap-3 sm:grid-cols-5 sm:items-end"><Field label={`Montant (${unitName()})`} hint={`Max. ${fmtMoney(inv.outstanding)}`}><Input name="amount" type="number" min={1} max={inv.outstanding} required defaultValue={inv.outstanding} /></Field>
               <Field label="Mode"><Select name="method" value={method} onChange={(e) => setMethod(e.target.value)}>{['ESPECES', 'VIREMENT', 'MOBILE_MONEY', 'AUTRE'].map((m) => <option key={m} value={m}>{METHODS[m]}</option>)}</Select></Field>
               <Field label={method === 'VIREMENT' || method === 'MOBILE_MONEY' ? 'Référence (obligatoire)' : 'Référence'}><Input name="ref" required={method === 'VIREMENT' || method === 'MOBILE_MONEY'} minLength={3} /></Field>
               <Field label="Date du paiement"><Input name="date" type="date" max={today()} defaultValue={today()} /></Field><Button type="submit" busy={busy}><Receipt className="h-4 w-4" />Enregistrer</Button></form></Card>}

@@ -8,7 +8,7 @@ import { ah, notFound, parse } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
 import { assertSchool, requirePerm } from '../middleware/auth.js';
 import { assertClassAccess, loadClass } from '../lib/access.js';
-import { balanceOf, fmtMoney } from '../lib/money.js';
+import { balanceOf, fmtMoney, unitName } from '../lib/money.js';
 import { METHOD_LABEL } from '../lib/receiptPdf.js';
 
 /** Exports Excel et PDF. Données de mineurs : uniquement pour le personnel autorisé, tracé dans le journal d'audit. */
@@ -112,8 +112,8 @@ async function financeExport(req: import('express').Request, res: Response, kind
       ws.addRow(headers).eachCell((c) => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B2A5B' } }; });
       data.forEach((r) => ws.addRow(r.map((v) => (typeof v === 'string' ? cell(v) : v)))); headers.forEach((h, i) => { ws.getColumn(i + 1).width = Math.max(14, h.length + 6); if (money.includes(i)) ws.getColumn(i + 1).numFmt = '# ##0'; });
     };
-    addSheet('Factures', ['N° facture', 'Matricule', 'Élève', 'Statut', 'Échéance', 'Total (FCFA)', 'Payé (FCFA)', 'Reste (FCFA)'], rows.map((r) => [r.number, r.matricule, `${r.last} ${r.first}`, ST[r.status] ?? r.status, day(r.due), r.total, r.paid, r.outstanding]), [5, 6, 7]);
-    addSheet('Paiements', ['N° reçu', 'Date', 'Mode', 'Facture', 'Élève', 'Montant (FCFA)', 'Référence externe', 'Annulé'], pays.map((p) => [p.ref, day(p.date), METHOD_LABEL[p.method] ?? p.method, p.inv, `${p.last} ${p.first}`, p.amount, p.ext, p.reversed ? 'Oui' : '']), [5]);
+    addSheet('Factures', ['N° facture', 'Matricule', 'Élève', 'Statut', 'Échéance', `Total (${unitName()})`, `Payé (${unitName()})`, `Reste (${unitName()})`], rows.map((r) => [r.number, r.matricule, `${r.last} ${r.first}`, ST[r.status] ?? r.status, day(r.due), r.total, r.paid, r.outstanding]), [5, 6, 7]);
+    addSheet('Paiements', ['N° reçu', 'Date', 'Mode', 'Facture', 'Élève', `Montant (${unitName()})`, 'Référence externe', 'Annulé'], pays.map((p) => [p.ref, day(p.date), METHOD_LABEL[p.method] ?? p.method, p.inv, `${p.last} ${p.first}`, p.amount, p.ext, p.reversed ? 'Oui' : '']), [5]);
     res.set({ 'Content-Type': XLSX, 'Content-Disposition': `attachment; filename="${safeName(name)}.xlsx"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     await wb.xlsx.write(res); return res.end();
   }

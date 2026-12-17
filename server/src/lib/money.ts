@@ -17,9 +17,13 @@ export const balanceOf = (entries: { kind: string; amount: number }[]) => entrie
 export const percentAmount = (base: number, pct: number) => Math.floor((base * pct) / 100);
 
 /** Formatage manuel (espace simple) : les polices PDF standard n'ont pas l'espace fine insécable de Intl. */
+let UNIT: 'FCFA' | 'PI' = 'FCFA';
+export const setAccountingUnit = (u: 'FCFA' | 'PI') => { UNIT = u; };
+export const unitName = () => (UNIT === 'PI' ? 'Pi' : 'FCFA');
+export const unitWords = () => (UNIT === 'PI' ? 'Pi' : 'francs CFA');
 export function fmtMoney(n: number): string {
   const neg = n < 0; const s = String(Math.abs(Math.trunc(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `${neg ? '-' : ''}${s} FCFA`;
+  return `${neg ? '-' : ''}${s} ${unitName()}`;
 }
 
 /* ─── Montant en lettres (orthographe française, réforme de 1990 non appliquée : traits d'union classiques évités) ─── */

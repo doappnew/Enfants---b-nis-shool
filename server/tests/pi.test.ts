@@ -134,6 +134,18 @@ describe('création de l\'intention (le serveur décide du montant)', () => {
   });
 });
 
+describe('unité Pi (phase de test)', () => {
+  it('les tarifs sont déjà en Pi : taux 1, montant identique, aucun taux requis', async () => {
+    config.accountingUnit = 'PI';
+    try {
+      await dir.put('/api/pi/settings').send({ schoolId: A.school.id, enabled: true, rateFcfa: null }).then((r) => expect(r.status).toBe(200));
+      const r = await intent(p1, inv1, 30); expect(r.body).toMatchObject({ amount: 30, amountFcfa: 30, rateFcfaPerPi: 1 });
+      expect((await cpt.get(`/api/pi/settings?schoolId=${A.school.id}`)).body).toMatchObject({ unit: 'PI', rateFcfa: 1 });
+      await db.update(schema.piPaymentIntents).set({ status: 'ANNULE' });
+    } finally { config.accountingUnit = 'FCFA'; await dir.put('/api/pi/settings').send({ schoolId: A.school.id, enabled: true, rateFcfa: 1000 }); }
+  });
+});
+
 describe('flux complet U2A', () => {
   it('approbation → signature → finalisation → crédit, une seule fois', async () => {
     const { pid, amount } = await startPay(p1, 'uid-1', inv1, 30000);

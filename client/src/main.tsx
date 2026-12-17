@@ -13,6 +13,7 @@ import { AdminApplications, Audit, Classes, Dashboard, News, Notifications, Scho
 import { TeacherCalendar, TeacherClass, TeacherHome } from './pages/teacher/Teacher';
 import { FinanceCash, FinanceDashboard, FinanceFees, FinanceInvoice, FinanceInvoices } from './pages/admin/Finance';
 import { AttendanceAdmin, CalendarAdmin, Periods, Reports, Subjects } from './pages/admin/Pedagogy';
+import { loadConfig } from './lib/pi';
 import { Messages } from './pages/Messages';
 import { Broadcast, Gallery } from './pages/admin/Content';
 import { CalendarPanel } from './components/Pedago';
@@ -39,7 +40,7 @@ function AdminIndex() {
   return can('students.read') ? <Dashboard /> : <Navigate to="/admin/notifications" replace />;
 }
 
-createRoot(document.getElementById('root')!).render(
+const mount = () => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
@@ -100,3 +101,6 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+// Les montants dépendent de l'unité (FCFA / Pi) : on la charge avant le premier affichage ; en cas d'échec on affiche quand même.
+loadConfig().catch(() => undefined).finally(mount);

@@ -49,7 +49,7 @@ familyRouter.get('/children/:id/finance', ah(async (req, res) => {
   await assertParentOfStudent(req.user!, req.params.id);
   const [acc] = await db.select().from(schema.studentAccounts).where(eq(schema.studentAccounts.studentId, req.params.id));
   const [sch] = acc ? await db.select({ enabled: schema.schools.piEnabled, rate: schema.schools.piRateFcfa }).from(schema.schools).where(eq(schema.schools.id, acc.schoolId)) : [];
-  const pi = { enabled: !!sch?.enabled && !!sch.rate && config.appSurface !== 'backoffice', rateFcfa: sch?.rate ?? null, network: config.pi.network, sandbox: config.pi.sandbox };
+  const pi = { enabled: !!sch?.enabled && !!(config.accountingUnit === 'PI' || sch.rate) && config.appSurface !== 'backoffice', rateFcfa: config.accountingUnit === 'PI' ? 1 : sch?.rate ?? null, unit: config.accountingUnit, network: config.pi.network, sandbox: config.pi.sandbox };
   if (!acc) return res.json({ balance: 0, overdue: 0, invoices: [], pi });
   const invs = await db.select().from(schema.invoices).where(and(eq(schema.invoices.accountId, acc.id), sql`${schema.invoices.status} in ('EMISE','PARTIELLE','PAYEE')`)).orderBy(desc(schema.invoices.issuedAt));
   const en = await financeEnrich(invs);

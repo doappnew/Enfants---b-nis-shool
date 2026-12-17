@@ -29,5 +29,9 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
 export const errMsg = (e: unknown) => (e instanceof Error ? e.message : t('err.generic'));
 export const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—');
 
-export const fmtMoney = (n: number) => `${n < 0 ? '-' : ''}${String(Math.abs(Math.trunc(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0')}\u00A0FCFA`;
+/** Unité des montants (FCFA, ou PI pendant la phase de test où les tarifs sont saisis directement en Pi). Renseignée au démarrage depuis /public/config. */
+let UNIT: 'FCFA' | 'PI' = 'FCFA';
+export const setUnit = (u: 'FCFA' | 'PI') => { UNIT = u; };
+export const unitName = () => (UNIT === 'PI' ? 'Pi' : 'FCFA');
+export const fmtMoney = (n: number) => `${n < 0 ? '-' : ''}${String(Math.abs(Math.trunc(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0')}\u00A0${unitName()}`;
 export const fmtDay = (d?: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '—');
