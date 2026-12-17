@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -71,5 +73,11 @@ export function createApp() {
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Route introuvable.' }));
   app.use(errorHandler);
+  // Site (client) servi par le même service : un seul déploiement par surface.
+  const dist = path.resolve(process.cwd(), '../client/dist');
+  if (fs.existsSync(path.join(dist, 'index.html'))) {
+    app.use(express.static(dist, { index: false, maxAge: '1h', setHeaders: (res, f) => { if (f.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); } }));
+    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+  }
   return app;
 }
