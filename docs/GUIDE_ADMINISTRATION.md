@@ -31,3 +31,12 @@ Ne publiez jamais de nom ou de photo d'élève sans l'autorisation écrite de se
 3. **Matières et enseignants** : créez les matières, affectez-les à chaque classe avec enseignant et coefficient, désignez le professeur principal.
 4. Les enseignants saisissent notes et présences ; le professeur principal calcule les moyennes et saisit la décision du conseil.
 5. **Bulletins** : la direction valide (verrouillage), puis publie. Pour corriger après validation : « Rouvrir » avec un motif obligatoire.
+
+## Phase 3 — Faire fonctionner la comptabilité
+
+1. **Utilisateurs** : créez un compte *Comptable* (encaissements, factures) ; la *Direction* accorde remises et moratoires et peut annuler.
+2. **Barème des frais** : saisissez les frais de l'année par niveau (ou « tous les niveaux »).
+3. **Factures** : choisissez une classe → *Générer en brouillon* (avec une date limite si besoin) → contrôlez → *Émettre*. Les parents reçoivent une notification.
+4. **Encaisser** : ouvrez la facture de l'élève → *Encaisser un paiement*. Pour un virement ou Mobile Money, la référence est obligatoire. Le reçu PDF est disponible immédiatement, pour la caisse et pour le parent.
+5. **Erreur de saisie ?** On ne supprime rien : *Annuler* le paiement (motif obligatoire) puis ressaisir. L'historique reste visible dans le journal de la facture.
+6. **Difficultés de paiement** : créez un échéancier ; la direction peut accorder un moratoire sur une échéance. Le bouton *Envoyer les rappels* du tableau de bord prévient les parents en retard (une fois par semaine au plus).

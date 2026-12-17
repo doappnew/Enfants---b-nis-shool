@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { db, schema } from '../db/index.js';
-import { ah, parse } from '../lib/errors.js';
+import { ah, notFound, parse } from '../lib/errors.js';
+import { financeEnrich, receiptData, sendReceipt } from './finance.js';
 import { assertParentOfStudent } from './students.js';
 
 /** Suivi d'un enfant par son parent : toujours filtré par le lien officiel parent-élève. */
@@ -40,4 +41,38 @@ familyRouter.get('/children/:id/observations', ah(async (req, res) => {
     .from(schema.observations).where(and(eq(schema.observations.visibleToParent, true), sql`${schema.observations.enrollmentId} = any(${sql.raw(`array[${ids.map((i) => `'${i}'::uuid`).join(',')}]`)})`))
     .orderBy(desc(schema.observations.createdAt)).limit(50);
   res.json({ observations: rows });
+}));
+
+/* ───────────── Finances : le parent ne voit que les factures émises de SES enfants ───────────── */
+familyRouter.get('/children/:id/finance', ah(async (req, res) => {
+  await assertParentOfStudent(req.user!, req.params.id);
+  const [acc] = await db.select().from(schema.studentAccounts).where(eq(schema.studentAccounts.studentId, req.params.id));
+  if (!acc) return res.json({ balance: 0, overdue: 0, invoices: [] });
+  const invs = await db.select().from(schema.invoices).where(and(eq(schema.invoices.accountId, acc.id), sql`${schema.invoices.status} in ('EMISE','PARTIELLE','PAYEE')`)).orderBy(desc(schema.invoices.issuedAt));
+  const en = await financeEnrich(invs);
+  const ids = invs.map((i) => i.id);
+  const [items, pays, discs, mors, years] = ids.length ? await Promise.all([
+    db.select().from(schema.invoiceItems).where(sql`${schema.invoiceItems.invoiceId} = any(${sql.raw(`array[${ids.map((i) => `'${i}'::uuid`).join(',')}]`)})`),
+    db.select().from(schema.payments).where(sql`${schema.payments.invoiceId} = any(${sql.raw(`array[${ids.map((i) => `'${i}'::uuid`).join(',')}]`)})`).orderBy(desc(schema.payments.paidAt)),
+    db.select().from(schema.discounts).where(sql`${schema.discounts.invoiceId} = any(${sql.raw(`array[${ids.map((i) => `'${i}'::uuid`).join(',')}]`)})`),
+    db.select().from(schema.moratoriums).where(sql`${schema.moratoriums.invoiceId} = any(${sql.raw(`array[${ids.map((i) => `'${i}'::uuid`).join(',')}]`)})`),
+    db.select().from(schema.schoolYears),
+  ]) : [[], [], [], [], []] as const;
+  const out = invs.map((i) => {
+    const e = en.get(i.id)!;
+    return { id: i.id, number: i.number, status: i.status, year: years.find((y) => y.id === i.schoolYearId)?.label, total: i.total, outstanding: e.outstanding, overdue: e.overdue, dueDate: e.effectiveDueDate,
+      items: items.filter((x) => x.invoiceId === i.id).map((x) => ({ label: x.label, amount: x.amount })),
+      installments: e.installments,
+      payments: pays.filter((p) => p.invoiceId === i.id).map((p) => ({ id: p.id, reference: p.reference, paidAt: p.paidAt, method: p.method, amount: p.amount, cancelled: p.status !== 'CONFIRME' })),
+      discounts: discs.filter((x) => x.invoiceId === i.id && !x.revokedAt).map((x) => ({ amount: x.amount, reason: x.reason })),
+      moratoriums: mors.filter((x) => x.invoiceId === i.id && x.status === 'ACTIF').map((x) => ({ newDueDate: x.newDueDate, reason: x.reason })) };
+  });
+  res.json({ balance: out.reduce((s, x) => s + x.outstanding, 0), overdue: out.reduce((s, x) => s + x.overdue, 0), invoices: out });
+}));
+
+/** Reçu d'un paiement : accessible au parent uniquement s'il s'agit d'un enfant lié à son compte (404 sinon). */
+familyRouter.get('/payments/:id/receipt', ah(async (req, res) => {
+  const { data, studentId } = await receiptData(req.params.id).catch(() => { throw notFound('Reçu introuvable.'); });
+  await assertParentOfStudent(req.user!, studentId);
+  sendReceipt(res, data);
 }));

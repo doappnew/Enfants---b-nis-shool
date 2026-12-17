@@ -9,6 +9,7 @@ export const PERMISSIONS: Record<string, string> = {
   'applications.review': 'Traiter les inscriptions',
   'finance.read': 'Consulter la comptabilité',
   'finance.write': 'Enregistrer des opérations financières',
+  'finance.adjust': 'Annuler une facture ou un paiement (écritures correctives)',
   'discounts.grant': 'Accorder des remises',
   'moratoriums.grant': 'Accorder des moratoires',
   'grades.write': 'Saisir les notes',

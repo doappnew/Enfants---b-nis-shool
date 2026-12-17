@@ -15,7 +15,7 @@ export async function resetDb() {
   await db.execute(sql`truncate table ${sql.raw(
     ['audit_logs', 'notifications', 'documents', 'applications', 'enrollments', 'student_accounts', 'parent_student_relationships',
       'students', 'parents', 'teachers', 'classes', 'school_years', 'levels', 'user_permissions', 'user_schools', 'sessions',
-      'password_reset_tokens', 'users', 'schools', 'announcements', 'media', 'school_periods', 'grading_rules', 'calendar_events', 'observations', 'report_cards', 'grades', 'assessments', 'class_subjects', 'subjects', 'attendance'].join(', '))} restart identity cascade`);
+      'password_reset_tokens', 'users', 'schools', 'announcements', 'media', 'school_periods', 'grading_rules', 'calendar_events', 'observations', 'report_cards', 'grades', 'assessments', 'class_subjects', 'subjects', 'attendance', 'counters'].join(', '))} restart identity cascade`);
   await seedPermissions();
 }
 export async function seedPermissions() {

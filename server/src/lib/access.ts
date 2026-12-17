@@ -1,4 +1,4 @@
-import { and, eq, or } from 'drizzle-orm';
+import { inArray, and, eq, or } from 'drizzle-orm';
 import { db, schema } from '../db/index.js';
 import { forbidden, notFound } from './errors.js';
 import { canAccessSchool, type AuthUser } from '../middleware/auth.js';
@@ -60,7 +60,8 @@ export async function isPeriodLocked(classId: string, period: string) {
 export async function parentUserIdsOfStudents(studentIds: string[]) {
   if (!studentIds.length) return new Map<string, string[]>();
   const rows = await db.select({ studentId: schema.parentStudents.studentId, userId: schema.parents.userId }).from(schema.parentStudents)
-    .innerJoin(schema.parents, eq(schema.parents.id, schema.parentStudents.parentId));
+    .innerJoin(schema.parents, eq(schema.parents.id, schema.parentStudents.parentId))
+    .where(inArray(schema.parentStudents.studentId, studentIds));
   const set = new Set(studentIds); const m = new Map<string, string[]>();
   for (const r of rows) if (set.has(r.studentId)) m.set(r.studentId, [...(m.get(r.studentId) ?? []), r.userId]);
   return m;

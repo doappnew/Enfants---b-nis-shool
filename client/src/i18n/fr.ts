@@ -19,6 +19,7 @@ export const fr = {
   'status.BROUILLON': 'Brouillon', 'status.EN_ATTENTE': 'En attente', 'status.EN_COURS_EXAMEN': "En cours d'examen",
   'status.DOCUMENTS_REQUIS': 'Documents complémentaires demandés', 'status.ACCEPTE': 'Accepté', 'status.REFUSE': 'Refusé',
   'status.FINALISEE': 'Inscription finalisée',
+  'status.EMISE': 'Émise', 'status.PARTIELLE': 'Partiellement payée', 'status.PAYEE': 'Payée', 'status.ANNULEE': 'Annulée', 'status.CONFIRME': 'Confirmé', 'status.REMBOURSE': 'Annulé', 'status.RETARD': 'En retard',
   'student.PROSPECT': 'Pas encore inscrit', 'student.ACTIF': 'Inscrit', 'student.TRANSFERE': 'Transféré', 'student.ARCHIVE': 'Archivé',
 } as const;
 export type Key = keyof typeof fr;

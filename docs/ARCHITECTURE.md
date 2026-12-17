@@ -39,3 +39,7 @@ Tout est rattaché à `school_id`. Un utilisateur voit son établissement, plus 
 ## Phase 2
 
 Moteur de calcul : fonctions pures dans `server/src/lib/grading.ts` (testées). Les bulletins validés stockent un instantané JSON (`report_cards.snapshot`) : le PDF et la vue parent restent identiques même si les règles changent ensuite. Accès : `lib/access.ts` (enseignant limité à ses classes/matières), `routes/family.ts` (parent limité à ses enfants, bulletins publiés uniquement).
+
+## Phase 3 — Modèle comptable
+
+Montants en FCFA entiers. Source de vérité : `payment_transactions` (DEBIT, CREDIT, REMISE, REMBOURSEMENT, CORRECTION signée), liées à une facture, avec `externalId` unique (`invoice:<id>`, `payment:<id>`, `reversal:<id>`…) : rejouer une opération est impossible. Le statut d'une facture est recalculé depuis le journal (`refreshStatus`). Toute écriture se fait dans une transaction qui verrouille la facture (`SELECT … FOR UPDATE`). Numéros de facture et de reçu : compteurs atomiques (`counters`). Fonctions pures (lettres, retards, CSV) dans `lib/money.ts`. Phase 4 : le flux Pi écrira dans le même journal avec `externalId = payment:<id>` ; le crédit ne sera posté qu'après finalisation côté serveur.

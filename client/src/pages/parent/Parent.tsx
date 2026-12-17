@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Download as DownloadIcon, Baby, Plus, FileText, Upload, Trash2, Download, CheckCircle2, Clock } from 'lucide-react';
-import { api, errMsg, fmtDate } from '../../lib/api';
+import { api, errMsg, fmtDate, fmtDay, fmtMoney } from '../../lib/api';
 import { useAsync } from '../../lib/useAsync';
 import { useAuth } from '../../lib/auth';
 import { Alert, Badge, Button, Card, Empty, Field, Input, Loadable, PageTitle, Select, Textarea } from '../../components/ui';
@@ -50,7 +50,7 @@ export function ParentHome() {
               {child.status === 'ACTIF' && <ChildFollow childId={child.id} />}
               <Card className="bg-navy-50 ring-navy-100">
                 <h3 className="mb-2 font-bold text-navy-800">Bientôt dans votre espace</h3>
-                <p className="text-slate-700">Paiements en ligne (dont Pi Network), dettes et soldes, et messagerie arriveront dans les prochaines versions.</p>
+                <p className="text-slate-700">Le paiement en ligne (dont Pi Network) et la messagerie arriveront dans les prochaines versions.</p>
               </Card>
             </>}
           </div>
@@ -219,6 +219,7 @@ export function ChildFollow({ childId }: { childId: string }) {
   const lbl: Record<string, string> = { ABSENT: 'Absent(e)', RETARD: 'En retard', ABSENCE_JUSTIFIEE: 'Absence justifiée' };
   return (
     <div className="space-y-5">
+      <ChildFinance childId={childId} />
       <Card><h3 className="mb-3 font-bold text-navy-800">Résultats et bulletins</h3>
         <Loadable loading={reps.loading} error={reps.error} retry={reps.reload}>{!reps.data?.reports.length ? <Empty>Aucun bulletin publié pour le moment. Vous serez notifié dès sa publication.</Empty> :
           <div className="space-y-3">{reps.data.reports.map((r) => (
@@ -226,7 +227,7 @@ export function ChildFollow({ childId }: { childId: string }) {
               <div className="flex flex-wrap items-center justify-between gap-2"><div><b className="text-navy-800">{r.periodLabel}</b> <span className="text-sm text-slate-500">{r.year} · {r.className}</span></div>
                 <a href={`/api/reports/${r.id}/pdf`} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-navy-800 px-4 font-semibold text-white"><DownloadIcon className="h-4 w-4" />Bulletin PDF</a></div>
               <p className="mt-2 text-lg"><b className="text-2xl text-navy-800">{r.average ?? '—'}</b> / {r.scale}{r.rank && <span className="ml-3 text-slate-600">Rang {r.rank} sur {r.classSize}</span>}</p>
-              <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">{r.subjects.map((s) => <li key={s.name} className="flex justify-between border-b border-slate-100 py-1"><span>{s.name} <span className="text-slate-400">(coef. {s.coefficient})</span></span><b>{s.average ?? '—'}</b></li>)}</ul>
+              <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">{r.subjects.map((s, k) => <li key={`${s.name}-${k}`} className="flex justify-between border-b border-slate-100 py-1"><span>{s.name} <span className="text-slate-400">(coef. {s.coefficient})</span></span><b>{s.average ?? '—'}</b></li>)}</ul>
               {r.councilDecision && <p className="mt-2 text-sm"><b>Décision du conseil :</b> {r.councilDecision}</p>}</div>))}</div>}</Loadable></Card>
       <Card><h3 className="mb-3 font-bold text-navy-800">Absences et retards</h3>
         <Loadable loading={att.loading} error={att.error} retry={att.reload}>{!att.data?.records.length ? <p className="text-slate-600">Aucune absence ni retard enregistré. 🎉</p> : <>
@@ -235,5 +236,31 @@ export function ChildFollow({ childId }: { childId: string }) {
       <Card><h3 className="mb-3 font-bold text-navy-800">Observations des enseignants</h3>
         <Loadable loading={obs.loading} error={obs.error} retry={obs.reload}>{!obs.data?.observations.length ? <p className="text-slate-600">Aucune observation.</p> : <ul className="space-y-3">{obs.data.observations.map((o) => <li key={o.id} className="rounded-lg bg-slate-50 p-3"><p>{o.text}</p><p className="mt-1 text-xs text-slate-500">{o.author} · {fmtDate(o.createdAt)}</p></li>)}</ul>}</Loadable></Card>
     </div>
+  );
+}
+
+interface FinInvoice { id: string; number: string; status: string; year: string; total: number; outstanding: number; overdue: number; dueDate: string | null;
+  items: { label: string; amount: number }[]; installments: { id: string; dueDate: string; effectiveDate: string; amount: number }[];
+  payments: { id: string; reference: string; paidAt: string; method: string; amount: number; cancelled: boolean }[];
+  discounts: { amount: number; reason: string }[]; moratoriums: { newDueDate: string; reason: string }[] }
+const MODE: Record<string, string> = { ESPECES: 'Espèces', VIREMENT: 'Virement', MOBILE_MONEY: 'Mobile Money', PI_NETWORK: 'Pi Network', AUTRE: 'Autre' };
+export function ChildFinance({ childId }: { childId: string }) {
+  const f = useAsync(() => api<{ balance: number; overdue: number; invoices: FinInvoice[] }>(`/family/children/${childId}/finance`), [childId]);
+  return (
+    <Card><h3 className="mb-3 font-bold text-navy-800">Frais de scolarité</h3>
+      <Loadable loading={f.loading} error={f.error} retry={f.reload}>{!f.data?.invoices.length ? <Empty>Aucune facture pour le moment. Vous serez notifié dès l'émission d'une facture.</Empty> : <div className="space-y-4">
+        <div className="rounded-xl bg-navy-50 p-4"><p className="text-sm text-slate-600">Reste à payer</p><p className="text-3xl font-extrabold text-navy-800">{fmtMoney(f.data.balance)}</p>
+          {f.data.overdue > 0 ? <p className="mt-1 font-semibold text-red-700">Dont {fmtMoney(f.data.overdue)} en retard de paiement.</p> : f.data.balance === 0 ? <p className="mt-1 font-semibold text-success-700">Tout est réglé. Merci !</p> : null}
+          {f.data.balance > 0 && <p className="mt-2 text-sm text-slate-600">Paiement à la caisse de l'école (espèces, virement ou Mobile Money). Un reçu vous est remis et apparaît ici.</p>}</div>
+        {f.data.invoices.map((i) => <div key={i.id} className="rounded-xl p-4 ring-1 ring-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><b className="font-mono text-sm text-navy-800">{i.number}</b><span className="ml-2 text-sm text-slate-500">{i.year}</span></div><Badge code={i.overdue > 0 ? 'RETARD' : i.status} /></div>
+          <ul className="mt-2 divide-y divide-slate-100 text-sm">{i.items.map((it, k) => <li key={k} className="flex justify-between py-1"><span>{it.label}</span><span>{fmtMoney(it.amount)}</span></li>)}
+            {i.discounts.map((d, k) => <li key={`d${k}`} className="flex justify-between py-1 text-success-700"><span>Remise — {d.reason}</span><span>−{fmtMoney(d.amount)}</span></li>)}</ul>
+          <p className="mt-2 flex justify-between font-semibold"><span>Total {fmtMoney(i.total)}</span><span className={i.outstanding ? 'text-amber-700' : 'text-success-700'}>Reste {fmtMoney(i.outstanding)}</span></p>
+          {i.installments.length > 0 && <div className="mt-2 text-sm"><p className="font-semibold text-slate-700">Échéancier</p><ul>{i.installments.map((p) => <li key={p.id} className="flex justify-between"><span>{fmtDay(p.effectiveDate)}{p.effectiveDate !== p.dueDate && <span className="text-xs text-amber-700"> (délai accordé)</span>}</span><span>{fmtMoney(p.amount)}</span></li>)}</ul></div>}
+          {!i.installments.length && i.dueDate && i.outstanding > 0 && <p className="mt-1 text-sm text-slate-600">À régler avant le {fmtDay(i.dueDate)}.{i.moratoriums.length > 0 && ' Un délai vous a été accordé.'}</p>}
+          {i.payments.length > 0 && <div className="mt-3 text-sm"><p className="font-semibold text-slate-700">Paiements reçus</p><ul className="divide-y divide-slate-100">{i.payments.map((p) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5"><span className={p.cancelled ? 'text-slate-400 line-through' : ''}>{fmtDay(p.paidAt)} · {MODE[p.method]} · {fmtMoney(p.amount)}{p.cancelled && ' (annulé)'}</span>
+            <a className="inline-flex min-h-[40px] items-center gap-1 font-semibold text-navy-700 underline" href={`/api/family/payments/${p.id}/receipt`} target="_blank" rel="noreferrer"><DownloadIcon className="h-4 w-4" />Reçu {p.reference.slice(-5)}</a></li>)}</ul></div>}
+        </div>)}</div>}</Loadable></Card>
   );
 }

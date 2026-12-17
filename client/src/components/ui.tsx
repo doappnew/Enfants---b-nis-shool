@@ -57,6 +57,8 @@ const tone: Record<string, string> = {
   DOCUMENTS_REQUIS: 'bg-orange-100 text-orange-800', ACCEPTE: 'bg-success-50 text-success-700', REFUSE: 'bg-red-100 text-red-700',
   FINALISEE: 'bg-success-500 text-white', ACTIF: 'bg-success-50 text-success-700', PROSPECT: 'bg-slate-100 text-slate-700',
   TRANSFERE: 'bg-amber-100 text-amber-800', ARCHIVE: 'bg-slate-200 text-slate-700',
+  EMISE: 'bg-navy-100 text-navy-800', PARTIELLE: 'bg-amber-100 text-amber-800', PAYEE: 'bg-success-500 text-white', ANNULEE: 'bg-slate-200 text-slate-600',
+  CONFIRME: 'bg-success-50 text-success-700', REMBOURSE: 'bg-red-100 text-red-700', RETARD: 'bg-red-100 text-red-700',
 };
 export const Badge = ({ code, label }: { code: string; label?: string }) =>
   <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${tone[code] ?? 'bg-slate-100 text-slate-700'}`}>{label ?? t(`status.${code}`)}</span>;

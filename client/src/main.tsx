@@ -11,6 +11,7 @@ import { Forgot, Login, Privacy, Register, Reset } from './pages/Auth';
 import { ApplicationDetail, Applications, Children, NewApplication, ParentHome } from './pages/parent/Parent';
 import { AdminApplications, Audit, Classes, Dashboard, News, Notifications, Schools, Students, UsersPage, Years } from './pages/admin/Admin';
 import { TeacherCalendar, TeacherClass, TeacherHome } from './pages/teacher/Teacher';
+import { FinanceCash, FinanceDashboard, FinanceFees, FinanceInvoice, FinanceInvoices } from './pages/admin/Finance';
 import { AttendanceAdmin, CalendarAdmin, Periods, Reports, Subjects } from './pages/admin/Pedagogy';
 import { CalendarPanel } from './components/Pedago';
 import { PageTitle } from './components/ui';
@@ -74,6 +75,11 @@ createRoot(document.getElementById('root')!).render(
             <Route path="bulletins" element={P('grades.validate', <Reports />)} />
             <Route path="presences" element={P('attendance.write', <AttendanceAdmin />)} />
             <Route path="calendrier" element={<CalendarAdmin />} />
+            <Route path="finances" element={P('finance.read', <FinanceDashboard />)} />
+            <Route path="factures" element={P('finance.read', <FinanceInvoices />)} />
+            <Route path="factures/:id" element={P('finance.read', <FinanceInvoice />)} />
+            <Route path="caisse" element={P('finance.read', <FinanceCash />)} />
+            <Route path="frais" element={P('finance.read', <FinanceFees />)} />
             <Route path="etablissements" element={<Schools />} />
             <Route path="utilisateurs" element={P('users.manage', <UsersPage />)} />
             <Route path="actualites" element={P('content.manage', <News />)} />

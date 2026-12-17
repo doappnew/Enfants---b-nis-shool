@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpenCheck, CalendarCheck, ClipboardCheck, FileBadge, Library, Bell, Building2, CalendarDays, ClipboardList, FileText, GraduationCap, Home, LayoutDashboard, Layers, LogOut, Menu, Newspaper, ScrollText, ShieldCheck, Users, X, Baby } from 'lucide-react';
+import { Banknote, Coins, Receipt, Wallet, BookOpenCheck, CalendarCheck, ClipboardCheck, FileBadge, Library, Bell, Building2, CalendarDays, ClipboardList, FileText, GraduationCap, Home, LayoutDashboard, Layers, LogOut, Menu, Newspaper, ScrollText, ShieldCheck, Users, X, Baby } from 'lucide-react';
 import { Logo } from './Logo';
 import { SPACE_HOME, useAuth } from '../lib/auth';
 import { t } from '../i18n';
@@ -95,6 +95,10 @@ export const AdminLayout = () => (
     { to: '/admin/bulletins', label: 'Bulletins', icon: <FileBadge className={ic} />, perm: 'grades.validate' },
     { to: '/admin/presences', label: 'Présences', icon: <ClipboardCheck className={ic} />, perm: 'attendance.write' },
     { to: '/admin/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
+    { to: '/admin/finances', label: 'Finances', icon: <Wallet className={ic} />, perm: 'finance.read' },
+    { to: '/admin/factures', label: 'Factures', icon: <Receipt className={ic} />, perm: 'finance.read' },
+    { to: '/admin/caisse', label: 'Caisse', icon: <Banknote className={ic} />, perm: 'finance.read' },
+    { to: '/admin/frais', label: 'Barème des frais', icon: <Coins className={ic} />, perm: 'finance.read' },
     { to: '/admin/etablissements', label: 'Établissements', icon: <Building2 className={ic} /> },
     { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: <Users className={ic} />, perm: 'users.manage' },
     { to: '/admin/actualites', label: 'Actualités', icon: <Newspaper className={ic} />, perm: 'content.manage' },
