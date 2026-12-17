@@ -26,3 +26,13 @@ body { @apply bg-slate-50 text-slate-800 antialiased; font-size: 16px; line-heig
 
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise .4s ease-out both; }
+
+/* Sensation « application » : barre d'onglets, zones sûres, cartes vivantes */
+.safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+.tabbar { box-shadow: 0 -8px 24px -12px rgb(11 42 91 / .25); }
+.card-lift { transition: transform .2s ease, box-shadow .2s ease; }
+.card-lift:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -14px rgb(11 42 91 / .35); }
+.hero-bg { background: radial-gradient(1200px 500px at 85% -10%, rgb(231 185 74 / .22), transparent 60%), linear-gradient(160deg, #071c40 0%, #0b2a5b 55%, #153f82 100%); }
+.dots { background-image: radial-gradient(rgb(255 255 255 / .12) 1.5px, transparent 1.5px); background-size: 22px 22px; }
+@keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.floaty { animation: floaty 5s ease-in-out infinite; }

@@ -1,83 +1,126 @@
 import { useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Banknote, Coins, Receipt, Wallet, BookOpenCheck, CalendarCheck, ClipboardCheck, FileBadge, Library, Bell, Building2, CalendarDays, ClipboardList, FileText, GraduationCap, Home, LayoutDashboard, Layers, LogOut, Menu, Newspaper, ScrollText, ShieldCheck, Users, X, Baby, Mail, Images } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Banknote, Coins, Receipt, Wallet, BookOpenCheck, CalendarCheck, ClipboardCheck, FileBadge, Library, Bell, Building2, CalendarDays, ClipboardList, FileText, GraduationCap, Home, LayoutDashboard, Layers, LogOut, Menu, Newspaper, ScrollText, ShieldCheck, Users, X, Baby, Mail, Images, LayoutGrid, School, Route, UserRound, Phone } from 'lucide-react';
 import { Logo } from './Logo';
 import { SPACE_HOME, useAuth } from '../lib/auth';
 import { t } from '../i18n';
 import { Button } from './ui';
 
+/** Site public : en-tête sur ordinateur, barre d'onglets en bas sur téléphone. */
 export function PublicLayout() {
   const { me, space } = useAuth(); const dest = space ? SPACE_HOME[space] : '/'; const isStaff = space !== 'parent';
-  const [open, setOpen] = useState(false);
+  const loc = useLocation();
   const links = [['/#ecole', t('nav.about')], ['/#enseignements', t('nav.levels')], ['/#actualites', t('nav.news')], ['/#contact', t('nav.contact')]];
+  const tabs: [string, string, ReactNode][] = [
+    ['/', t('nav.home'), <Home key="h" className="h-5 w-5" />], ['/#ecole', t('nav.about'), <School key="e" className="h-5 w-5" />],
+    ['/#enseignements', 'Parcours', <Route key="p" className="h-5 w-5" />], ['/#contact', t('nav.contact'), <Phone key="c" className="h-5 w-5" />],
+    [me ? dest : '/connexion', me ? (isStaff ? 'Espace' : 'Mon espace') : t('nav.login'), <UserRound key="u" className="h-5 w-5" />],
+  ];
+  const onHome = loc.pathname === '/';
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <Link to="/" aria-label="Accueil"><Logo /></Link>
-          <nav className="hidden items-center gap-6 md:flex" aria-label="Navigation principale">
-            {links.map(([h, l]) => <a key={h} href={h} className="font-medium text-slate-700 hover:text-navy-700">{l}</a>)}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5">
+          <Link to="/" aria-label="Accueil"><Logo compact /></Link>
+          <nav className="hidden items-center gap-7 md:flex" aria-label="Navigation principale">
+            {links.map(([h, l]) => <a key={h} href={h} className="font-medium text-slate-700 transition hover:text-navy-700">{l}</a>)}
             {me ? <Link to={dest}><Button size="sm">{isStaff ? t('nav.admin') : t('nav.parentSpace')}</Button></Link> : <>
               <Link to="/connexion" className="font-semibold text-navy-800">{t('nav.login')}</Link>
               <Link to="/inscription"><Button variant="gold" size="sm">{t('nav.register')}</Button></Link></>}
           </nav>
-          <button className="md:hidden rounded-lg p-2 ring-1 ring-slate-300" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>{open ? <X /> : <Menu />}</button>
+          {!me && <Link to="/inscription" className="rounded-full bg-gold-500 px-4 py-2 text-sm font-bold text-navy-900 md:hidden">{t('nav.register')}</Link>}
         </div>
-        {open && (
-          <nav className="space-y-1 border-t border-slate-200 bg-white px-4 py-3 md:hidden" onClick={() => setOpen(false)}>
-            {links.map(([h, l]) => <a key={h} href={h} className="block rounded-lg px-3 py-3 font-medium hover:bg-slate-50">{l}</a>)}
-            {me ? <Link to={dest} className="block rounded-lg bg-navy-800 px-3 py-3 text-center font-semibold text-white">{isStaff ? t('nav.admin') : t('nav.parentSpace')}</Link> : <>
-              <Link to="/connexion" className="block rounded-lg px-3 py-3 font-semibold text-navy-800">{t('nav.login')}</Link>
-              <Link to="/inscription" className="block rounded-lg bg-gold-500 px-3 py-3 text-center font-semibold text-navy-900">{t('nav.register')}</Link></>}
-          </nav>
-        )}
       </header>
-      <main className="flex-1"><Outlet /></main>
-      <footer className="bg-navy-900 py-8 text-sm text-navy-200">
+      <main className="flex-1 pb-20 md:pb-0"><Outlet /></main>
+      <footer className="bg-navy-900 pb-24 pt-10 text-sm text-navy-200 md:pb-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4">
           <Logo light />
           <p>© {new Date().getFullYear()} ENFANTS BÉNIS Schools — Bénin · <Link className="underline" to="/confidentialite">Politique de confidentialité</Link> · <Link className="underline" to="/conditions">Conditions</Link></p>
         </div>
       </footer>
+      <nav aria-label="Onglets" className="tabbar safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden">
+        <ul className="grid grid-cols-5">
+          {tabs.map(([to, label, icon], i) => {
+            const active = i === 0 ? onHome && !loc.hash : i === 4 ? loc.pathname !== '/' : loc.hash === to.replace('/', '');
+            return <li key={to}><a href={to} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${active ? 'text-navy-800' : 'text-slate-500'}`}>
+              <span className={`rounded-full px-4 py-1 transition ${active ? 'bg-gold-100 text-navy-800' : ''}`}>{icon}</span>{label}</a></li>;
+          })}
+        </ul>
+      </nav>
     </div>
   );
 }
 
-type Item = { to: string; label: string; icon: ReactNode; end?: boolean; perm?: string };
+type Item = { to: string; label: string; icon: ReactNode; end?: boolean; perm?: string; group?: string; tab?: boolean };
+
+/** Espace connecté : menu latéral groupé (ordinateur) + onglets du bas et menu « Plus » (téléphone). */
 function Shell({ items, title, children }: { items: Item[]; title: string; children?: ReactNode }) {
-  const { me, logout, can } = useAuth();
+  const { me, logout, can, space } = useAuth();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const visible = items.filter((i) => !i.perm || can(i.perm));
-  const bar = (
-    <nav className="space-y-1" aria-label={title} onClick={() => setOpen(false)}>
-      {visible.map((i) => (
-        <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-3 font-medium transition ${isActive ? 'bg-gold-500 text-navy-900' : 'text-navy-100 hover:bg-navy-700'}`}>
-          {i.icon}{i.label}
-        </NavLink>
+  const tabs = visible.filter((i) => i.tab).slice(0, 4);
+  const groups = visible.reduce<Record<string, Item[]>>((a, i) => { (a[i.group ?? ''] ??= []).push(i); return a; }, {});
+  const link = (i: Item, onClick?: () => void) => (
+    <NavLink key={i.to} to={i.to} end={i.end} onClick={onClick} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition ${isActive ? 'bg-gold-500 text-navy-900 shadow' : 'text-navy-100 hover:bg-white/10'}`}>
+      {i.icon}{i.label}
+    </NavLink>
+  );
+  const bar = (onClick?: () => void) => (
+    <nav aria-label={title} className="space-y-5">
+      {Object.entries(groups).map(([g, list]) => (
+        <div key={g}>
+          {g && <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-gold-400/90">{g}</p>}
+          <div className="space-y-0.5">{list.map((i) => link(i, onClick))}</div>
+        </div>
       ))}
     </nav>
   );
+  const initials = `${me?.user.firstName?.[0] ?? ''}${me?.user.lastName?.[0] ?? ''}`.toUpperCase() || '?';
+  const out = async () => { await logout(); nav('/'); };
   return (
     <div className="min-h-screen lg:flex">
-      <aside className="hidden w-64 shrink-0 bg-navy-800 p-4 lg:block">
-        <Link to="/" className="mb-6 block"><Logo light /></Link>{bar}
+      <aside className="hidden w-72 shrink-0 flex-col bg-gradient-to-b from-navy-900 to-navy-800 p-4 lg:flex">
+        <Link to="/" className="mb-6 block"><Logo light /></Link>
+        <div className="flex-1 overflow-y-auto pr-1">{bar()}</div>
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/10 p-3 text-white">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gold-500 font-bold text-navy-900">{initials}</span>
+          <span className="min-w-0 flex-1 text-sm leading-tight"><b className="block truncate">{me?.user.firstName} {me?.user.lastName}</b><span className="text-navy-200">{t(`role.${me?.user.role}`)}</span></span>
+          <button onClick={out} className="rounded-lg p-2 hover:bg-white/10" aria-label={t('nav.logout')}><LogOut className="h-5 w-5" /></button>
+        </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
-          <button className="rounded-lg p-2 ring-1 ring-slate-300 lg:hidden" onClick={() => setOpen(true)} aria-label="Menu"><Menu /></button>
-          <span className="hidden font-semibold text-navy-800 lg:block">{title}</span>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-right text-sm leading-tight sm:block"><b>{me?.user.firstName} {me?.user.lastName}</b><br /><span className="text-slate-500">{t(`role.${me?.user.role}`)}</span></span>
-            <Button variant="ghost" size="sm" onClick={async () => { await logout(); nav('/'); }} aria-label={t('nav.logout')}><LogOut className="h-4 w-4" /><span className="hidden sm:inline">{t('nav.logout')}</span></Button>
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 py-2.5 backdrop-blur-md">
+          <Link to="/" className="lg:hidden" aria-label="Accueil"><Logo compact /></Link>
+          <span className="hidden text-lg font-bold text-navy-800 lg:block">{title}</span>
+          <div className="flex items-center gap-2">
+            <NavLink to={`${SPACE_HOME[space ?? 'parent']}/notifications`} className="rounded-full p-2.5 text-navy-800 ring-1 ring-slate-200 hover:bg-slate-50" aria-label="Notifications"><Bell className="h-5 w-5" /></NavLink>
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-navy-800 font-bold text-white lg:hidden" aria-hidden>{initials}</span>
           </div>
         </header>
-        {open && (
-          <div className="fixed inset-0 z-40 lg:hidden"><div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-            <div className="absolute inset-y-0 left-0 w-72 overflow-y-auto bg-navy-800 p-4"><div className="mb-6 flex items-center justify-between"><Logo light /><button onClick={() => setOpen(false)} className="text-white" aria-label="Fermer"><X /></button></div>{bar}</div></div>
-        )}
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">{children ?? <Outlet />}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 p-4 pb-28 sm:p-6 lg:pb-6">{children ?? <Outlet />}</main>
       </div>
+
+      <nav aria-label="Onglets" className="tabbar safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden">
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
+          {tabs.map((i) => (
+            <li key={i.to}><NavLink to={i.to} end={i.end} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${isActive ? 'text-navy-800' : 'text-slate-500'}`}>
+              {({ isActive }) => <><span className={`rounded-full px-4 py-1 transition ${isActive ? 'bg-gold-100' : ''}`}>{i.icon}</span>{i.label.split(' ')[0]}</>}
+            </NavLink></li>
+          ))}
+          <li><button onClick={() => setOpen(true)} className="flex w-full flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-slate-500"><span className="px-4 py-1"><LayoutGrid className="h-5 w-5" /></span>Plus</button></li>
+        </ul>
+      </nav>
+
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden"><div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
+          <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-gradient-to-b from-navy-800 to-navy-900 p-4 pb-8">
+            <div className="mb-4 flex items-center justify-between"><Logo light compact /><button onClick={() => setOpen(false)} className="rounded-full bg-white/10 p-2 text-white" aria-label="Fermer"><X /></button></div>
+            {bar(() => setOpen(false))}
+            <button onClick={out} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-3 font-semibold text-white"><LogOut className="h-5 w-5" />{t('nav.logout')}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -85,45 +128,45 @@ function Shell({ items, title, children }: { items: Item[]; title: string; child
 const ic = 'h-5 w-5 shrink-0';
 export const AdminLayout = () => (
   <Shell title="Administration" items={[
-    { to: '/admin', label: 'Tableau de bord', icon: <LayoutDashboard className={ic} />, end: true, perm: 'students.read' },
-    { to: '/admin/inscriptions', label: 'Inscriptions', icon: <ClipboardList className={ic} />, perm: 'applications.review' },
-    { to: '/admin/eleves', label: 'Élèves', icon: <GraduationCap className={ic} />, perm: 'students.read' },
-    { to: '/admin/classes', label: 'Classes et niveaux', icon: <Layers className={ic} />, perm: 'structure.manage' },
-    { to: '/admin/annees', label: 'Années scolaires', icon: <CalendarDays className={ic} />, perm: 'structure.manage' },
-    { to: '/admin/matieres', label: 'Matières et enseignants', icon: <Library className={ic} />, perm: 'structure.manage' },
-    { to: '/admin/periodes', label: 'Périodes et calcul', icon: <BookOpenCheck className={ic} />, perm: 'structure.manage' },
-    { to: '/admin/bulletins', label: 'Bulletins', icon: <FileBadge className={ic} />, perm: 'grades.validate' },
-    { to: '/admin/presences', label: 'Présences', icon: <ClipboardCheck className={ic} />, perm: 'attendance.write' },
-    { to: '/admin/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
-    { to: '/admin/finances', label: 'Finances', icon: <Wallet className={ic} />, perm: 'finance.read' },
-    { to: '/admin/factures', label: 'Factures', icon: <Receipt className={ic} />, perm: 'finance.read' },
-    { to: '/admin/caisse', label: 'Caisse', icon: <Banknote className={ic} />, perm: 'finance.read' },
-    { to: '/admin/frais', label: 'Barème des frais', icon: <Coins className={ic} />, perm: 'finance.read' },
-    { to: '/admin/etablissements', label: 'Établissements', icon: <Building2 className={ic} /> },
-    { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: <Users className={ic} />, perm: 'users.manage' },
-    { to: '/admin/actualites', label: 'Actualités', icon: <Newspaper className={ic} />, perm: 'content.manage' },
-    { to: '/admin/reseau', label: 'Vue réseau', icon: <Building2 className={ic} />, perm: 'students.read' },
-    { to: '/admin/galerie', label: 'Galerie', icon: <Images className={ic} />, perm: 'content.manage' },
-    { to: '/admin/messages', label: 'Messages', icon: <Mail className={ic} />, perm: 'messages.send' },
-    { to: '/admin/notifications', label: 'Notifications', icon: <Bell className={ic} /> },
-    { to: '/admin/audit', label: "Journal d'audit", icon: <ScrollText className={ic} />, perm: 'audit.read' },
+    { group: 'Pilotage', to: '/admin', label: 'Tableau de bord', icon: <LayoutDashboard className={ic} />, end: true, perm: 'students.read', tab: true },
+    { group: 'Pilotage', to: '/admin/reseau', label: 'Vue réseau', icon: <Building2 className={ic} />, perm: 'students.read' },
+    { group: 'Scolarité', to: '/admin/inscriptions', label: 'Inscriptions', icon: <ClipboardList className={ic} />, perm: 'applications.review', tab: true },
+    { group: 'Scolarité', to: '/admin/eleves', label: 'Élèves', icon: <GraduationCap className={ic} />, perm: 'students.read', tab: true },
+    { group: 'Scolarité', to: '/admin/classes', label: 'Classes et niveaux', icon: <Layers className={ic} />, perm: 'structure.manage' },
+    { group: 'Scolarité', to: '/admin/annees', label: 'Années scolaires', icon: <CalendarDays className={ic} />, perm: 'structure.manage' },
+    { group: 'Scolarité', to: '/admin/matieres', label: 'Matières et enseignants', icon: <Library className={ic} />, perm: 'structure.manage' },
+    { group: 'Scolarité', to: '/admin/periodes', label: 'Périodes et calcul', icon: <BookOpenCheck className={ic} />, perm: 'structure.manage' },
+    { group: 'Scolarité', to: '/admin/bulletins', label: 'Bulletins', icon: <FileBadge className={ic} />, perm: 'grades.validate' },
+    { group: 'Scolarité', to: '/admin/presences', label: 'Présences', icon: <ClipboardCheck className={ic} />, perm: 'attendance.write' },
+    { group: 'Scolarité', to: '/admin/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
+    { group: 'Finances', to: '/admin/finances', label: 'Finances', icon: <Wallet className={ic} />, perm: 'finance.read', tab: true },
+    { group: 'Finances', to: '/admin/factures', label: 'Factures', icon: <Receipt className={ic} />, perm: 'finance.read' },
+    { group: 'Finances', to: '/admin/caisse', label: 'Caisse', icon: <Banknote className={ic} />, perm: 'finance.read' },
+    { group: 'Finances', to: '/admin/frais', label: 'Barème des frais', icon: <Coins className={ic} />, perm: 'finance.read' },
+    { group: 'Communication', to: '/admin/actualites', label: 'Actualités', icon: <Newspaper className={ic} />, perm: 'content.manage' },
+    { group: 'Communication', to: '/admin/galerie', label: 'Galerie', icon: <Images className={ic} />, perm: 'content.manage' },
+    { group: 'Communication', to: '/admin/messages', label: 'Messages', icon: <Mail className={ic} />, perm: 'messages.send', tab: true },
+    { group: 'Communication', to: '/admin/notifications', label: 'Notifications', icon: <Bell className={ic} />, tab: true },
+    { group: 'Administration', to: '/admin/etablissements', label: 'Établissements', icon: <School className={ic} /> },
+    { group: 'Administration', to: '/admin/utilisateurs', label: 'Utilisateurs', icon: <Users className={ic} />, perm: 'users.manage' },
+    { group: 'Administration', to: '/admin/audit', label: "Journal d'audit", icon: <ScrollText className={ic} />, perm: 'audit.read' },
   ]} />
 );
 export const TeacherLayout = () => (
   <Shell title="Espace enseignant" items={[
-    { to: '/enseignant', label: 'Mes classes', icon: <GraduationCap className={ic} />, end: true },
-    { to: '/enseignant/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
-    { to: '/enseignant/messages', label: 'Messages', icon: <Mail className={ic} /> },
-    { to: '/enseignant/notifications', label: 'Notifications', icon: <Bell className={ic} /> },
+    { to: '/enseignant', label: 'Mes classes', icon: <GraduationCap className={ic} />, end: true, tab: true },
+    { to: '/enseignant/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} />, tab: true },
+    { to: '/enseignant/messages', label: 'Messages', icon: <Mail className={ic} />, tab: true },
+    { to: '/enseignant/notifications', label: 'Notifications', icon: <Bell className={ic} />, tab: true },
   ]} />
 );
 export const ParentLayout = () => (
   <Shell title="Espace parent" items={[
-    { to: '/parent', label: 'Accueil', icon: <Home className={ic} />, end: true },
-    { to: '/parent/enfants', label: 'Mes enfants', icon: <Baby className={ic} /> },
-    { to: '/parent/inscriptions', label: 'Inscriptions', icon: <FileText className={ic} /> },
+    { to: '/parent', label: 'Accueil', icon: <Home className={ic} />, end: true, tab: true },
+    { to: '/parent/enfants', label: 'Mes enfants', icon: <Baby className={ic} />, tab: true },
+    { to: '/parent/inscriptions', label: 'Inscriptions', icon: <FileText className={ic} />, tab: true },
+    { to: '/parent/messages', label: 'Messages', icon: <Mail className={ic} />, tab: true },
     { to: '/parent/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
-    { to: '/parent/messages', label: 'Messages', icon: <Mail className={ic} /> },
     { to: '/parent/notifications', label: 'Notifications', icon: <Bell className={ic} /> },
   ]} />
 );
