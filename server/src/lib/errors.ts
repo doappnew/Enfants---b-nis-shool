@@ -29,6 +29,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message, code: err.code });
   if (err instanceof ZodError) return res.status(400).json({ error: 'Données invalides.', code: 'VALIDATION' });
   const e = err as { code?: string; type?: string; message?: string };
+  if (e?.type === 'entity.too.large') return res.status(413).json({ error: 'Requête trop volumineuse.', code: 'TOO_LARGE' });
   if (e?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Requête JSON invalide.' });
   if (pgCode(err) === '23505') return res.status(409).json({ error: 'Cet enregistrement existe déjà.', code: 'DUPLICATE' });
   if (pgCode(err) === '22P02') return res.status(400).json({ error: 'Identifiant invalide.', code: 'BAD_ID' });

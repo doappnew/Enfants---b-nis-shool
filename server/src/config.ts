@@ -10,6 +10,7 @@ export const config = {
   port: Number(process.env.PORT ?? 4000),
   databaseUrl: req('DATABASE_URL', 'postgres://postgres@localhost:5433/enfants_benis'),
   jwtSecret: req('JWT_SECRET', isProd ? undefined : 'dev-only-secret-change-me-dev-only-secret'),
+  apiRateLimitPerMinute: Number(process.env.API_RATE_LIMIT ?? 300),
   sessionTtlHours: Number(process.env.SESSION_TTL_HOURS ?? 12),
   clientOrigins: (process.env.CLIENT_ORIGINS ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
   storageDir: process.env.STORAGE_DIR ?? './storage',

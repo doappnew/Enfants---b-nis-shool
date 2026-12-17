@@ -105,3 +105,10 @@ TEST_DATABASE_URL=postgres://user:pass@localhost:5432/enfants_benis_test npm tes
 
 ## Structure réelle et tarifs de test en Pi
 Les 5 sites, les niveaux, les filières et un barème de tarifs de **test en Pi** sont chargés par `npm run db:seed`. Tout est modifiable depuis l'espace administrateur. Détails : **docs/STRUCTURE_ET_TARIFS.md**.
+
+## Phase 6 — Sécurité, réseau d'écoles, production (livrée)
+- **Audit automatique** (`tests/security.test.ts`) : toutes les routes montées sont énumérées ; sans session → 401, un parent n'accède à aucune route du personnel, aucune route ne répond 500 sur entrées invalides, en-têtes de sécurité, cookie HttpOnly, CSRF, taille maximale.
+- Défauts corrigés grâce à cet audit : le jeton de session n'est plus renvoyé dans le corps de la réponse de connexion (cookie HttpOnly seul) ; une requête trop volumineuse répond 413 (et non 500).
+- **Vue réseau** (`/admin/reseau`) : tableau par établissement accessible (élèves, classes, enseignants, dossiers, facturé/encaissé/reste/retards si permission finance), et chiffres financiers réels sur le tableau de bord.
+- **Performances** : 27 index (migration `0006`), listes plafonnées.
+- **Production** : `/api/ready`, CI GitHub (types, tests, build, audit des dépendances), guide **docs/DEPLOIEMENT.md**.

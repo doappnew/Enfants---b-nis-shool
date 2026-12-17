@@ -102,6 +102,7 @@ export const AdminLayout = () => (
     { to: '/admin/etablissements', label: 'Établissements', icon: <Building2 className={ic} /> },
     { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: <Users className={ic} />, perm: 'users.manage' },
     { to: '/admin/actualites', label: 'Actualités', icon: <Newspaper className={ic} />, perm: 'content.manage' },
+    { to: '/admin/reseau', label: 'Vue réseau', icon: <Building2 className={ic} />, perm: 'students.read' },
     { to: '/admin/galerie', label: 'Galerie', icon: <Images className={ic} />, perm: 'content.manage' },
     { to: '/admin/messages', label: 'Messages', icon: <Mail className={ic} />, perm: 'messages.send' },
     { to: '/admin/notifications', label: 'Notifications', icon: <Bell className={ic} /> },

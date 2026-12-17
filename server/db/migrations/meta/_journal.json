@@ -43,6 +43,13 @@
       "when": 1797500949450,
       "tag": "0005_communication",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797501949450,
+      "tag": "0006_perf_indexes",
+      "breakpoints": true
     }
   ]
 }

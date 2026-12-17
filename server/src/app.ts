@@ -3,6 +3,8 @@ import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { config } from './config.js';
+import { sql } from 'drizzle-orm';
+import { db } from './db/index.js';
 import { setAccountingUnit } from './lib/money.js';
 import { errorHandler } from './lib/errors.js';
 import { authenticate } from './middleware/auth.js';
@@ -38,6 +40,8 @@ export function createApp() {
   app.use('/api', apiLimiter, originCheck);
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  // Disponibilité réelle (base de données jointe) : à utiliser comme contrôle de santé de l'hébergeur.
+  app.get('/api/ready', async (_req, res) => { try { await db.execute(sql`select 1`); res.json({ ok: true }); } catch { res.status(503).json({ ok: false }); } });
   // Vérification de propriété du domaine exigée par le Developer Portal de Pi (contenu fourni par le portail).
   app.get('/validation-key.txt', (_req, res) => (config.pi.validationKey ? res.type('text/plain').send(config.pi.validationKey) : res.status(404).end()));
   app.use('/api/auth', authRouter);
