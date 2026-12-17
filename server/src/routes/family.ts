@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { db, schema } from '../db/index.js';
+import { config } from '../config.js';
 import { ah, notFound, parse } from '../lib/errors.js';
 import { financeEnrich, receiptData, sendReceipt } from './finance.js';
 import { assertParentOfStudent } from './students.js';
@@ -47,7 +48,9 @@ familyRouter.get('/children/:id/observations', ah(async (req, res) => {
 familyRouter.get('/children/:id/finance', ah(async (req, res) => {
   await assertParentOfStudent(req.user!, req.params.id);
   const [acc] = await db.select().from(schema.studentAccounts).where(eq(schema.studentAccounts.studentId, req.params.id));
-  if (!acc) return res.json({ balance: 0, overdue: 0, invoices: [] });
+  const [sch] = acc ? await db.select({ enabled: schema.schools.piEnabled, rate: schema.schools.piRateFcfa }).from(schema.schools).where(eq(schema.schools.id, acc.schoolId)) : [];
+  const pi = { enabled: !!sch?.enabled && !!sch.rate && config.appSurface !== 'backoffice', rateFcfa: sch?.rate ?? null, network: config.pi.network, sandbox: config.pi.sandbox };
+  if (!acc) return res.json({ balance: 0, overdue: 0, invoices: [], pi });
   const invs = await db.select().from(schema.invoices).where(and(eq(schema.invoices.accountId, acc.id), sql`${schema.invoices.status} in ('EMISE','PARTIELLE','PAYEE')`)).orderBy(desc(schema.invoices.issuedAt));
   const en = await financeEnrich(invs);
   const ids = invs.map((i) => i.id);
@@ -67,7 +70,7 @@ familyRouter.get('/children/:id/finance', ah(async (req, res) => {
       discounts: discs.filter((x) => x.invoiceId === i.id && !x.revokedAt).map((x) => ({ amount: x.amount, reason: x.reason })),
       moratoriums: mors.filter((x) => x.invoiceId === i.id && x.status === 'ACTIF').map((x) => ({ newDueDate: x.newDueDate, reason: x.reason })) };
   });
-  res.json({ balance: out.reduce((s, x) => s + x.outstanding, 0), overdue: out.reduce((s, x) => s + x.overdue, 0), invoices: out });
+  res.json({ balance: out.reduce((s, x) => s + x.outstanding, 0), overdue: out.reduce((s, x) => s + x.overdue, 0), invoices: out, pi, surface: config.appSurface });
 }));
 
 /** Reçu d'un paiement : accessible au parent uniquement s'il s'agit d'un enfant lié à son compte (404 sinon). */

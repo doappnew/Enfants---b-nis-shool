@@ -9,6 +9,7 @@ export interface ReceiptData {
   school: { name: string; address: string | null; phone: string | null; email: string | null };
   student: { name: string; matricule: string | null; className: string | null };
   invoice: { number: string; total: number; outstanding: number; year: string };
+  pi?: { amountPi: number; rate: number; network: string } | null;
   cashier: string | null;
 }
 const fr = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' });
@@ -36,7 +37,8 @@ export function renderReceipt(r: ReceiptData): InstanceType<typeof PDFDocument> 
   cell('Élève', r.student.name, 28, 92, 230); cell('Matricule', r.student.matricule ?? '—', 270, 92, 120); cell('Classe', r.student.className ?? '—', 400, 92, 150);
   cell('Facture', r.invoice.number, 28, 120, 230); cell('Année scolaire', r.invoice.year, 270, 120, 120);
   cell('Mode de paiement', METHOD_LABEL[r.method] ?? r.method, 400, 120, 150);
-  if (r.externalRef) cell('Référence', r.externalRef, 28, 148, 360);
+  if (r.externalRef) cell(r.pi ? 'Transaction Pi' : 'Référence', r.externalRef, 28, 148, 360);
+  if (r.pi) cell('Payé en Pi', `${r.pi.amountPi} Pi (1 Pi = ${fmtMoney(r.pi.rate)})${r.pi.network === 'testnet' ? ' — TESTNET' : ''}`, 400, 148, 170);
 
   doc.roundedRect(28, 176, W, 50, 8).lineWidth(1).strokeColor(LINE).stroke();
   doc.font('Helvetica').fontSize(8).fillColor(GREY).text('MONTANT REÇU', 40, 184, { lineBreak: false });

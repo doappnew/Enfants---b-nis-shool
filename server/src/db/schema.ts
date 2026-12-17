@@ -41,6 +41,8 @@ export const schools = pgTable('schools', {
   longitude: doublePrecision('longitude'),
   logoUrl: text('logo_url'),
   settings: jsonb('settings').notNull().default({}),
+  piEnabled: boolean('pi_enabled').notNull().default(false), // paiement en Pi activé par la direction
+  piRateFcfa: integer('pi_rate_fcfa'), // taux fixé par l'école : FCFA pour 1 Pi
   active: boolean('active').notNull().default(true),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -63,8 +65,8 @@ export const schoolYears = pgTable('school_years', {
 /* ───────────── Utilisateurs, rôles, permissions ───────────── */
 export const users = pgTable('users', {
   id: id(),
-  email: varchar('email', { length: 255 }).notNull(),
-  passwordHash: text('password_hash').notNull(),
+  email: varchar('email', { length: 255 }), // facultatif : un parent connecté par Pi n'a ni e-mail ni mot de passe (collecte minimale)
+  passwordHash: text('password_hash'),
   firstName: text('first_name').notNull(),
   lastName: text('last_name').notNull(),
   phone: text('phone'),
@@ -74,11 +76,13 @@ export const users = pgTable('users', {
   failedLogins: integer('failed_logins').notNull().default(0),
   lockedUntil: timestamp('locked_until', { withTimezone: true }),
   piUid: text('pi_uid'),
+  piUsername: text('pi_username'),
   locale: varchar('locale', { length: 5 }).notNull().default('fr'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
   uniqueIndex('users_email_lower').on(sql`lower(${t.email})`),
+  uniqueIndex('users_pi_uid').on(t.piUid).where(sql`${t.piUid} is not null`),
   index('users_school_role').on(t.schoolId, t.role),
 ]);
 
@@ -431,6 +435,31 @@ export const counters = pgTable('counters', {
   key: text('key').primaryKey(),
   value: integer('value').notNull().default(0),
 });
+
+/** Intention de paiement Pi : le serveur décide du montant ; Pi ne fait que l'exécuter. Source de vérité du flux U2A. */
+export const piPaymentIntents = pgTable('pi_payment_intents', {
+  id: id(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  invoiceId: uuid('invoice_id').notNull().references(() => invoices.id, { onDelete: 'restrict' }),
+  schoolId: uuid('school_id').notNull().references(() => schools.id, { onDelete: 'restrict' }),
+  amountFcfa: integer('amount_fcfa').notNull(),
+  rateFcfaPerPi: integer('rate_fcfa_per_pi').notNull(),
+  amountPi: numeric('amount_pi', { precision: 20, scale: 7 }).notNull(),
+  network: varchar('network', { length: 10 }).notNull(), // testnet | mainnet
+  status: varchar('status', { length: 12 }).notNull().default('CREE'), // CREE, APPROUVE, TERMINE, ANNULE, ECHEC
+  piPaymentId: text('pi_payment_id'),
+  txid: text('txid'),
+  creditedFcfa: integer('credited_fcfa'),
+  paymentId: uuid('payment_id').references(() => payments.id, { onDelete: 'set null' }),
+  note: text('note'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex('pi_intents_payment_id').on(t.piPaymentId).where(sql`${t.piPaymentId} is not null`),
+  uniqueIndex('pi_intents_txid').on(t.txid).where(sql`${t.txid} is not null`),
+  index('pi_intents_user').on(t.userId, t.status),
+  index('pi_intents_invoice').on(t.invoiceId, t.status),
+]);
 
 /* ───────────── Communication ───────────── */
 export const messages = pgTable('messages', {

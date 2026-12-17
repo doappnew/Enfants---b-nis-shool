@@ -5,7 +5,7 @@ import { db, schema } from '../db/index.js';
 import { ah, badRequest, conflict, notFound, parse, pgCode } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
 import { assertSchool, canAccessSchool, requirePerm } from '../middleware/auth.js';
-import { ensureAccount, lockInvoice, nextNumber, notifyParents, post, refreshStatus, invoiceOutstanding, type Tx } from '../lib/finance.js';
+import { ensureAccount, lockInvoice, nextNumber, notifyParents, post, refreshStatus, invoiceOutstanding, reservedByPi, type Tx } from '../lib/finance.js';
 import { fmtMoney, overdueInfo, percentAmount, todayBenin, toCsv, type OverdueResult } from '../lib/money.js';
 import { METHOD_LABEL, renderReceipt, type ReceiptData } from '../lib/receiptPdf.js';
 
@@ -249,6 +249,7 @@ financeRouter.post('/invoices/:id/cancel', requirePerm('finance.adjust'), ah(asy
   await db.transaction(async (tx) => {
     const inv = await lockInvoice(tx, inv0.id);
     if (!OPEN.includes(inv.status as 'EMISE')) throw conflict('Seule une facture émise et sans paiement peut être annulée.');
+    if (await reservedByPi(tx, inv.id)) throw conflict('Un paiement Pi est en cours sur cette facture : réessayez dans quelques minutes.');
     const out = await invoiceOutstanding(tx, inv.id);
     if (out !== inv.total) throw conflict('Cette facture a des paiements ou des remises : annulez-les d\'abord (écritures correctives).');
     await post(tx, { accountId: inv.accountId, invoiceId: inv.id, kind: 'CORRECTION', amount: -inv.total, externalId: `cancel:${inv.id}`, userId: req.user!.id, metadata: { reason: d.reason } });
@@ -269,8 +270,9 @@ financeRouter.post('/invoices/:id/payments', requirePerm('finance.write'), ah(as
     payment = await db.transaction(async (tx) => {
       const inv = await lockInvoice(tx, inv0.id); // sérialise les paiements simultanés sur la même facture
       if (!OPEN.includes(inv.status as 'EMISE')) throw conflict(inv.status === 'PAYEE' ? 'Cette facture est déjà soldée.' : "Cette facture n'accepte pas de paiement.");
-      const out = await invoiceOutstanding(tx, inv.id);
-      if (d.amount > out) throw badRequest(`Le montant dépasse le reste à payer (${fmtMoney(out)}).`);
+      const reserved = await reservedByPi(tx, inv.id);
+      const out = (await invoiceOutstanding(tx, inv.id)) - reserved;
+      if (d.amount > out) throw badRequest(`Le montant dépasse le reste à payer (${fmtMoney(Math.max(out, 0))})${reserved ? ` — ${fmtMoney(reserved)} sont en cours de paiement par Pi` : ''}.`);
       const [school] = await tx.select().from(schema.schools).where(eq(schema.schools.id, inv.schoolId));
       const [year] = await tx.select().from(schema.schoolYears).where(eq(schema.schoolYears.id, inv.schoolYearId));
       const reference = await nextNumber(tx, `receipt:${inv.schoolId}:${inv.schoolYearId}`, `RC-${school.code}-${year.label}`);
@@ -333,11 +335,13 @@ export async function receiptData(paymentId: string): Promise<{ data: ReceiptDat
   const [cls] = r.inv.enrollmentId ? await db.select({ n: schema.classes.name }).from(schema.enrollments).innerJoin(schema.classes, eq(schema.classes.id, schema.enrollments.classId)).where(eq(schema.enrollments.id, r.inv.enrollmentId)) : [];
   // Reste à payer au moment de l'émission du reçu = solde courant de la facture (un reçu ultérieur ne change pas ce reçu : il reflète l'état actuel).
   const outstanding = await invoiceOutstanding(db, r.inv.id);
+  const [pi] = await db.select().from(schema.piPaymentIntents).where(eq(schema.piPaymentIntents.paymentId, r.p.id));
   return { schoolId: r.inv.schoolId, studentId: r.student.id, data: {
     number: r.p.reference, paidAt: r.p.paidAt, method: r.p.method, externalRef: r.p.externalRef, amount: r.p.amount, cancelled: r.p.status !== 'CONFIRME',
     school: { name: r.school.name, address: r.school.address, phone: r.school.phone, email: r.school.email },
     student: { name: `${r.student.lastName} ${r.student.firstName}`, matricule: r.student.matricule, className: cls?.n ?? null },
-    invoice: { number: r.inv.number ?? '—', total: r.inv.total, outstanding, year: r.year.label }, cashier: r.cashierLast ? `${r.cashierFirst} ${r.cashierLast}` : null } };
+    invoice: { number: r.inv.number ?? '—', total: r.inv.total, outstanding, year: r.year.label },
+    pi: pi ? { amountPi: Number(pi.amountPi), rate: pi.rateFcfaPerPi, network: pi.network } : null, cashier: r.cashierLast ? `${r.cashierFirst} ${r.cashierLast}` : null } };
 }
 export function sendReceipt(res: import('express').Response, data: ReceiptData) {
   res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', `inline; filename="${data.number}.pdf"`); res.setHeader('Cache-Control', 'private, no-store');
@@ -357,7 +361,7 @@ financeRouter.post('/invoices/:id/discounts', requirePerm('discounts.grant'), ah
   const disc = await db.transaction(async (tx) => {
     const inv = await lockInvoice(tx, inv0.id);
     if (!OPEN.includes(inv.status as 'EMISE')) throw conflict("Une remise ne peut être accordée que sur une facture émise et non soldée.");
-    const out = await invoiceOutstanding(tx, inv.id);
+    const out = (await invoiceOutstanding(tx, inv.id)) - (await reservedByPi(tx, inv.id));
     const amt = d.type === 'POURCENTAGE' ? percentAmount(inv.total, d.value) : d.value;
     if (amt <= 0) throw badRequest('Cette remise représente un montant nul.');
     if (amt > out) throw badRequest(`La remise (${fmtMoney(amt)}) dépasse le reste à payer (${fmtMoney(out)}).`);

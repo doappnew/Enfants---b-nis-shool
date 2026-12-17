@@ -68,3 +68,12 @@ export async function notifyParents(tx: Tx | typeof db, studentId: string, n: { 
 
 export const assertPositiveInt = (n: number, label: string) => { if (!Number.isInteger(n) || n <= 0) throw badRequest(`${label} invalide.`); };
 export { conflict };
+
+/** Montants « réservés » par des paiements Pi en cours (30 min) : on ne peut pas encaisser deux fois le même reste à payer. */
+export const PI_RESERVATION_MINUTES = 30;
+export async function reservedByPi(tx: Tx | typeof db, invoiceId: string): Promise<number> {
+  const since = new Date(Date.now() - PI_RESERVATION_MINUTES * 60_000);
+  const [r] = await tx.select({ v: sql<number>`coalesce(sum(${schema.piPaymentIntents.amountFcfa}), 0)::int` }).from(schema.piPaymentIntents)
+    .where(and(eq(schema.piPaymentIntents.invoiceId, invoiceId), sql`${schema.piPaymentIntents.status} in ('CREE','APPROUVE')`, sql`${schema.piPaymentIntents.createdAt} > ${since}`));
+  return r.v;
+}
