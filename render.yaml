@@ -11,6 +11,7 @@ services:
     healthCheckPath: /api/ready
     envVars:
       - { key: NODE_VERSION, value: "22" }
+      - { key: NPM_CONFIG_INCLUDE, value: dev }
       - { key: NODE_ENV, value: production }
       - { key: APP_SURFACE, value: pi }
       - { key: ACCOUNTING_UNIT, value: PI }
@@ -31,6 +32,7 @@ services:
     healthCheckPath: /api/ready
     envVars:
       - { key: NODE_VERSION, value: "22" }
+      - { key: NPM_CONFIG_INCLUDE, value: dev }
       - { key: NODE_ENV, value: production }
       - { key: APP_SURFACE, value: backoffice }
       - { key: ACCOUNTING_UNIT, value: PI }
