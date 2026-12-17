@@ -20,6 +20,9 @@ import { reportsRouter } from './routes/reports.js';
 import { familyRouter } from './routes/family.js';
 import { financeRouter } from './routes/finance.js';
 import { piRouter } from './routes/pi.js';
+import { messagesRouter } from './routes/messages.js';
+import { exportsRouter } from './routes/exports.js';
+import { galleryRouter, publicGalleryRouter } from './routes/gallery.js';
 import { adminRouter, contentRouter, notificationsRouter } from './routes/admin.js';
 
 export function createApp() {
@@ -36,6 +39,7 @@ export function createApp() {
   // Vérification de propriété du domaine exigée par le Developer Portal de Pi (contenu fourni par le portail).
   app.get('/validation-key.txt', (_req, res) => (config.pi.validationKey ? res.type('text/plain').send(config.pi.validationKey) : res.status(404).end()));
   app.use('/api/auth', authRouter);
+  app.use('/api/public/gallery', publicGalleryRouter);
   app.use('/api/public', publicRouter);
 
   // Tout ce qui suit exige une session valide ; les permissions sont vérifiées route par route.
@@ -48,6 +52,7 @@ export function createApp() {
   app.use('/api/documents', documentsRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/notifications', notificationsRouter);
+  app.use('/api/content/media', galleryRouter);
   app.use('/api/content', contentRouter);
   app.use('/api/pedagogy', pedagogyRouter);
   app.use('/api/teaching', teachingRouter);
@@ -55,6 +60,8 @@ export function createApp() {
   app.use('/api/family', familyRouter);
   app.use('/api/finance', financeRouter);
   app.use('/api/pi', piRouter);
+  app.use('/api/messages', messagesRouter);
+  app.use('/api/exports', exportsRouter);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Route introuvable.' }));
   app.use(errorHandler);

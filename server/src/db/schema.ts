@@ -468,12 +468,13 @@ export const messages = pgTable('messages', {
   senderId: uuid('sender_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   recipientId: uuid('recipient_id').references(() => users.id, { onDelete: 'cascade' }),
   classId: uuid('class_id').references(() => classes.id, { onDelete: 'cascade' }),
+  threadId: uuid('thread_id'), // premier message de la conversation (null = message initial)
   subject: text('subject').notNull(),
   body: text('body').notNull(),
   readAt: timestamp('read_at', { withTimezone: true }),
   archived: boolean('archived').notNull().default(false),
   createdAt: createdAt(),
-});
+}, (t) => [index('messages_recipient').on(t.recipientId, t.createdAt), index('messages_sender').on(t.senderId, t.createdAt), index('messages_thread').on(t.threadId)]);
 
 export const announcements = pgTable('announcements', {
   id: id(),
@@ -504,6 +505,10 @@ export const media = pgTable('media', {
   schoolId: uuid('school_id').references(() => schools.id, { onDelete: 'cascade' }),
   kind: varchar('kind', { length: 10 }).notNull(), // photo | video
   url: text('url').notNull(),
+  storageKey: text('storage_key'),
+  mimeType: varchar('mime_type', { length: 60 }),
+  sizeBytes: integer('size_bytes'),
+  uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
   caption: text('caption'),
   publicVisible: boolean('public_visible').notNull().default(false),
   containsMinors: boolean('contains_minors').notNull().default(true),

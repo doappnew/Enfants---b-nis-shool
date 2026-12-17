@@ -48,7 +48,7 @@ function AnnList({ items, empty }: { items: Ann[]; empty: string }) {
 export default function Home() {
   const schools = useAsync(() => api<{ schools: School[] }>('/public/schools'));
   const anns = useAsync(() => api<{ announcements: Ann[] }>('/public/announcements'));
-  const media = useAsync(() => api<{ media: { id: string; kind: string; url: string; caption: string | null }[] }>('/public/media'));
+  const media = useAsync(() => api<{ media: { id: string; kind: string; url: string; caption: string | null }[] }>('/public/gallery'));
   const list = schools.data?.schools ?? [];
   const main = list[0];
   const by = (k: string) => (anns.data?.announcements ?? []).filter((a) => a.kind === k);

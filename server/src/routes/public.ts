@@ -43,8 +43,4 @@ publicRouter.get('/announcements', ah(async (req, res) => {
 }));
 
 /** Galerie : uniquement les médias dont la publication est autorisée et le consentement vérifié. */
-publicRouter.get('/media', ah(async (_req, res) => {
-  const rows = await db.select({ id: schema.media.id, kind: schema.media.kind, url: schema.media.url, caption: schema.media.caption })
-    .from(schema.media).where(and(eq(schema.media.publicVisible, true), sql`(${schema.media.containsMinors} = false or ${schema.media.consentVerified} = true)`)).orderBy(desc(schema.media.createdAt)).limit(60);
-  res.json({ media: rows });
-}));
+

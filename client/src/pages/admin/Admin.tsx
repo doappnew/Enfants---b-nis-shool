@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Download, Plus, Search } from 'lucide-react';
+import { ExportLinks } from './Content';
 import { api, errMsg, fmtDate } from '../../lib/api';
 import { useAsync } from '../../lib/useAsync';
 import { useAuth } from '../../lib/auth';
@@ -99,6 +100,7 @@ export function Students() {
   return (
     <>
       <PageTitle title="Élèves" action={<SchoolSelect />} />
+      <div className="mb-3"><ExportLinks items={[{ href: `students.xlsx?schoolId=${schoolId}`, label: 'Excel' }, { href: `students.pdf?schoolId=${schoolId}`, label: 'PDF' }]} /></div>
       <div className="relative mb-4 max-w-sm"><Search className="absolute left-3 top-3.5 h-5 w-5 text-slate-400" /><Input className="pl-10" placeholder="Nom, prénom ou matricule" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label={t('common.search')} /></div>
       <Loadable loading={list.loading} error={list.error} retry={list.reload}>
         {!list.data?.students.length ? <Empty>Aucun élève trouvé.</Empty> : <>

@@ -95,3 +95,10 @@ TEST_DATABASE_URL=postgres://user:pass@localhost:5432/enfants_benis_test npm tes
 - Trois « surfaces » selon `APP_SURFACE` : `pi` (application enregistrée chez Pi : parents, connexion Pi uniquement), `backoffice` (personnel, hors Pi), `full` (développement).
 - Exigences, interdits et plan Testnet → Mainnet : **docs/PI_NETWORK_EXIGENCES.md** (à lire avant d'enregistrer l'application).
 - Tests : un faux serveur Pi (`server/tests/piMock.ts`) simule l'API officielle ; aucune clé ni argent réel n'est nécessaire.
+
+## Phase 5 — Communication et exports (livrée)
+
+- **Messagerie** parents ↔ école : un parent écrit uniquement à la direction/secrétariat/comptabilité de l'école de son enfant et aux enseignants de sa classe ; le personnel écrit aux parents des élèves dont il a la charge (un enseignant : ses classes) ; jamais de parent à parent ; une conversation n'est lisible que par ses deux participants.
+- **Annonces aux familles** (notifications) à tout l'établissement ou à une classe.
+- **Galerie** photos/vidéos : un média montrant des enfants reste interne tant que l'école n'a pas attesté détenir l'autorisation écrite des parents ; retirer l'attestation dépile aussitôt la publication.
+- **Exports** Excel et PDF : liste des élèves/classe, état des factures et paiements, présences. Droits vérifiés côté serveur, chaque export est tracé dans le journal d'audit, protection contre l'injection de formules Excel.

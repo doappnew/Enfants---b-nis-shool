@@ -13,6 +13,8 @@ import { AdminApplications, Audit, Classes, Dashboard, News, Notifications, Scho
 import { TeacherCalendar, TeacherClass, TeacherHome } from './pages/teacher/Teacher';
 import { FinanceCash, FinanceDashboard, FinanceFees, FinanceInvoice, FinanceInvoices } from './pages/admin/Finance';
 import { AttendanceAdmin, CalendarAdmin, Periods, Reports, Subjects } from './pages/admin/Pedagogy';
+import { Messages } from './pages/Messages';
+import { Broadcast, Gallery } from './pages/admin/Content';
 import { CalendarPanel } from './components/Pedago';
 import { PageTitle } from './components/ui';
 import { t } from './i18n';
@@ -58,12 +60,14 @@ createRoot(document.getElementById('root')!).render(
             <Route path="inscriptions/nouvelle" element={<NewApplication />} />
             <Route path="inscriptions/:id" element={<ApplicationDetail />} />
             <Route path="calendrier" element={<><PageTitle title="Calendrier scolaire" /><CalendarPanel /></>} />
+            <Route path="messages" element={<Messages />} />
             <Route path="notifications" element={<Notifications />} />
           </Route>
           <Route path="enseignant" element={<Guard space="teacher"><TeacherLayout /></Guard>}>
             <Route index element={<TeacherHome />} />
             <Route path="classe/:classId" element={<TeacherClass />} />
             <Route path="calendrier" element={<TeacherCalendar />} />
+            <Route path="messages" element={<Messages />} />
             <Route path="notifications" element={<Notifications />} />
           </Route>
           <Route path="admin" element={<Guard space="admin"><SchoolProvider><AdminLayout /></SchoolProvider></Guard>}>
@@ -84,7 +88,9 @@ createRoot(document.getElementById('root')!).render(
             <Route path="frais" element={P('finance.read', <FinanceFees />)} />
             <Route path="etablissements" element={<Schools />} />
             <Route path="utilisateurs" element={P('users.manage', <UsersPage />)} />
-            <Route path="actualites" element={P('content.manage', <News />)} />
+            <Route path="actualites" element={P('content.manage', <><News /><Broadcast /></>)} />
+            <Route path="galerie" element={P('content.manage', <Gallery />)} />
+            <Route path="messages" element={P('messages.send', <Messages />)} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="audit" element={P('audit.read', <Audit />)} />
           </Route>
