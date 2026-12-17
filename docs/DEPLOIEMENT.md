@@ -37,3 +37,6 @@ Obligatoire (cookie de session sécurisé, SDK Pi). Derrière un proxy, `trust p
 
 ## Après le déploiement
 Changer le mot de passe du super administrateur, créer les comptes direction / secrétariat / comptabilité, vérifier le journal d'audit, lancer un paiement Testnet complet (voir `docs/GUIDE_ADMINISTRATION.md`).
+
+## Audit des dépendances (`npm audit --omit=dev`)
+8 alertes (2 élevées, 6 modérées), **toutes issues d'`exceljs`** (unzipper/archiver/uuid). L'application n'utilise `exceljs` qu'en **écriture** (exports) : elle ne décompresse jamais d'archive envoyée par un utilisateur, donc la faille « Zip Slip » d'`unzipper` n'est pas atteignable. À surveiller : mettre à jour `exceljs` dès qu'une version corrigée existe (l'étape CI d'audit est informative, non bloquante).

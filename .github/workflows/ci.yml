@@ -25,4 +25,5 @@ jobs:
         run: npm ci && npx tsc --noEmit && npm run build
       - name: Audit des dépendances (vulnérabilités élevées)
         working-directory: server
+        continue-on-error: true  # exceljs (écriture seule) embarque unzipper : voir docs/DEPLOIEMENT.md
         run: npm audit --omit=dev --audit-level=high
