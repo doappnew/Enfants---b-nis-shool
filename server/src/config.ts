@@ -29,7 +29,8 @@ export const config = {
 };
 if (!['full', 'pi', 'backoffice'].includes(config.appSurface)) throw new Error('APP_SURFACE doit valoir full, pi ou backoffice');
 if (!['testnet', 'mainnet'].includes(config.pi.network)) throw new Error('PI_NETWORK doit valoir testnet ou mainnet');
-if (isProd && config.appSurface !== 'backoffice' && !config.pi.apiKey) throw new Error('PI_API_KEY est obligatoire en production sur la surface Pi');
+const migrationOnly = (process.argv[1] ?? '').endsWith('migrate.js') || (process.argv[1] ?? '').endsWith('migrate.ts');
+if (isProd && !migrationOnly && config.appSurface !== 'backoffice' && !config.pi.apiKey) throw new Error('PI_API_KEY est obligatoire en production sur la surface Pi');
 if (config.pi.sandbox && isProd) throw new Error('PI_SANDBOX ne doit pas être activé en production');
 /** Le SDK ne peut parler à Pi que si un réseau cohérent est choisi : la clé d'un réseau ne sert jamais à l'autre. */
 export const piEnabledOnThisSurface = () => config.appSurface !== 'backoffice';
