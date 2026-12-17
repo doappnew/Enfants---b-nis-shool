@@ -3,9 +3,16 @@ import { z } from 'zod';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { db, schema } from '../db/index.js';
 import { ah, notFound, parse } from '../lib/errors.js';
+import { config } from '../config.js';
 
 /** Routes publiques : aucune donnée personnelle d'élève ou de parent n'est exposée ici. */
 export const publicRouter = Router();
+
+/** Configuration publique du client : surface déployée et réseau Pi. Aucun secret ici. */
+publicRouter.get('/config', (_req, res) => res.json({
+  surface: config.appSurface,
+  pi: { enabled: config.appSurface !== 'backoffice', network: config.pi.network, sandbox: config.pi.sandbox },
+}));
 
 publicRouter.get('/schools', ah(async (_req, res) => {
   const rows = await db.select({

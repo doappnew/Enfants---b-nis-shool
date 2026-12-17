@@ -4,11 +4,12 @@ import crypto from 'node:crypto';
 import { z } from 'zod';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db, schema } from '../db/index.js';
-import { ah, badRequest, parse, HttpError } from '../lib/errors.js';
+import { ah, badRequest, parse, pgCode, HttpError } from '../lib/errors.js';
+import { PiApiError, verifyAccessToken } from '../lib/piApi.js';
 import { audit } from '../lib/audit.js';
 import { authenticate, COOKIE, signToken } from '../middleware/auth.js';
 import { loginLimiter } from '../middleware/security.js';
-import { config } from '../config.js';
+import { config, piEnabledOnThisSurface } from '../config.js';
 
 export const authRouter = Router();
 
@@ -32,11 +33,15 @@ async function startSession(req: import('express').Request, res: import('express
   return token;
 }
 
+/** Connexion e-mail interdite sur l'application exposée à Pi (exigence Pi : authentification Pi uniquement). */
+const emailAuthAllowed = (_req: import('express').Request, _res: import('express').Response, next: import('express').NextFunction) =>
+  config.appSurface === 'pi' ? next(new HttpError(404, "Connexion par e-mail indisponible sur cette application : utilisez la connexion Pi.", 'EMAIL_AUTH_DISABLED')) : next();
+
 export function publicUser(u: typeof schema.users.$inferSelect) {
   return { id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, phone: u.phone, role: u.role, schoolId: u.schoolId, locale: u.locale };
 }
 
-authRouter.post('/register', loginLimiter(20), ah(async (req, res) => {
+authRouter.post('/register', emailAuthAllowed, (_q, _r, n) => (config.appSurface === 'backoffice' ? n(new HttpError(404, "L'inscription des parents se fait dans l'application Pi.", 'NOT_HERE')) : n()), loginLimiter(20), ah(async (req, res) => {
   const d = parse(z.object({
     email, password, firstName: z.string().trim().min(1).max(80), lastName: z.string().trim().min(1).max(80),
     phone: z.string().trim().max(30).optional(), address: z.string().trim().max(250).optional(),
@@ -57,7 +62,7 @@ authRouter.post('/register', loginLimiter(20), ah(async (req, res) => {
   res.status(201).json({ user: publicUser(user) });
 }));
 
-authRouter.post('/login', loginLimiter(15), ah(async (req, res) => {
+authRouter.post('/login', emailAuthAllowed, loginLimiter(15), ah(async (req, res) => {
   const d = parse(z.object({ email, password: z.string().min(1).max(100) }), req.body);
   const [u] = await db.select().from(schema.users).where(sql`lower(${schema.users.email}) = ${d.email}`);
   const bad = new HttpError(401, 'Adresse e-mail ou mot de passe incorrect.', 'BAD_CREDENTIALS');
@@ -65,7 +70,7 @@ authRouter.post('/login', loginLimiter(15), ah(async (req, res) => {
   if (u.lockedUntil && u.lockedUntil > new Date()) {
     throw new HttpError(423, 'Compte temporairement verrouillé après plusieurs échecs. Réessayez dans 15 minutes.', 'LOCKED');
   }
-  const ok = await bcrypt.compare(d.password, u.passwordHash);
+  const ok = u.passwordHash ? await bcrypt.compare(d.password, u.passwordHash) : (await bcrypt.compare(d.password, DUMMY_HASH), false);
   if (!ok) {
     const fails = u.failedLogins + 1;
     await db.update(schema.users).set({
@@ -76,6 +81,7 @@ authRouter.post('/login', loginLimiter(15), ah(async (req, res) => {
     throw bad;
   }
   if (!u.active) throw new HttpError(403, "Ce compte est désactivé. Contactez l'établissement.", 'DISABLED');
+  if (config.appSurface === 'backoffice' && u.role === 'PARENT') throw new HttpError(403, "Les parents utilisent l'application Pi.", 'PARENTS_USE_PI');
   await db.update(schema.users).set({ failedLogins: 0, lockedUntil: null }).where(eq(schema.users.id, u.id));
   const token = await startSession(req, res, u.id);
   await audit(req, 'auth.login', { userId: u.id, entity: 'user', entityId: u.id, schoolId: u.schoolId });
@@ -90,18 +96,19 @@ authRouter.post('/logout', authenticate, ah(async (req, res) => {
 
 authRouter.get('/me', authenticate, ah(async (req, res) => {
   const u = req.user!;
+  const [piRow] = await db.select({ piUid: schema.users.piUid, piUsername: schema.users.piUsername }).from(schema.users).where(eq(schema.users.id, u.id));
   const schools = u.schoolIds === null
     ? await db.select({ id: schema.schools.id, name: schema.schools.name, code: schema.schools.code }).from(schema.schools)
     : u.schoolIds.length
       ? await db.select({ id: schema.schools.id, name: schema.schools.name, code: schema.schools.code }).from(schema.schools).where(sql`${schema.schools.id} in ${u.schoolIds}`)
       : [];
   res.json({
-    user: { id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, role: u.role, schoolId: u.schoolId },
+    user: { id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, role: u.role, schoolId: u.schoolId, needsProfile: u.role === 'PARENT' && !u.firstName, piUsername: piRow?.piUid ? (piRow.piUsername ?? '') : null },
     permissions: [...u.perms], schools,
   });
 }));
 
-authRouter.post('/forgot-password', loginLimiter(10), ah(async (req, res) => {
+authRouter.post('/forgot-password', emailAuthAllowed, loginLimiter(10), ah(async (req, res) => {
   const d = parse(z.object({ email }), req.body);
   const [u] = await db.select().from(schema.users).where(sql`lower(${schema.users.email}) = ${d.email}`);
   let devToken: string | undefined;
@@ -119,7 +126,7 @@ authRouter.post('/forgot-password', loginLimiter(10), ah(async (req, res) => {
   res.json({ ok: true, message: 'Si un compte correspond, un lien de réinitialisation a été envoyé.', ...(devToken ? { devToken } : {}) });
 }));
 
-authRouter.post('/reset-password', loginLimiter(10), ah(async (req, res) => {
+authRouter.post('/reset-password', emailAuthAllowed, loginLimiter(10), ah(async (req, res) => {
   const d = parse(z.object({ token: z.string().min(10).max(200), password }), req.body);
   const hash = crypto.createHash('sha256').update(d.token).digest('hex');
   const [t] = await db.select().from(schema.passwordResetTokens)
@@ -134,3 +141,66 @@ authRouter.post('/reset-password', loginLimiter(10), ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
+
+/* ───────────── Connexion Pi (seule méthode sur la surface « pi ») ───────────── */
+const piToken = z.object({ accessToken: z.string().min(10).max(4000) });
+const piAllowed = (_req: import('express').Request, _res: import('express').Response, next: import('express').NextFunction) =>
+  piEnabledOnThisSurface() ? next() : next(new HttpError(404, "La connexion Pi n'existe pas sur cette application.", 'PI_NOT_HERE'));
+
+async function verifiedPiUser(accessToken: string) {
+  try { return await verifyAccessToken(accessToken); }
+  catch (e) {
+    if (e instanceof PiApiError && e.status === 401) throw new HttpError(401, 'Connexion Pi refusée : jeton invalide ou expiré.', 'PI_TOKEN');
+    throw new HttpError(502, 'Impossible de vérifier votre connexion auprès de Pi. Réessayez dans un instant.', 'PI_UNAVAILABLE');
+  }
+}
+
+/** Le serveur ne croit que Pi : l'identité vient de GET /me, jamais de ce que le navigateur affirme. */
+authRouter.post('/pi', piAllowed, loginLimiter(30), ah(async (req, res) => {
+  const { accessToken } = parse(piToken, req.body);
+  const pi = await verifiedPiUser(accessToken);
+  if (!pi.uid) throw new HttpError(502, 'Réponse inattendue de Pi.', 'PI_UNAVAILABLE');
+  let [u] = await db.select().from(schema.users).where(eq(schema.users.piUid, pi.uid));
+  let created = false;
+  if (!u) {
+    // Premier passage : compte parent minimal (aucun e-mail, aucun téléphone, aucun mot de passe). Le nom d'état civil est demandé ensuite.
+    try {
+      u = await db.transaction(async (tx) => {
+        const [n] = await tx.insert(schema.users).values({ piUid: pi.uid, piUsername: pi.username ?? null, firstName: '', lastName: '', role: 'PARENT' }).returning();
+        await tx.insert(schema.parents).values({ userId: n.id });
+        return n;
+      });
+      created = true;
+    } catch (e) {
+      if (pgCode(e) !== '23505') throw e;
+      [u] = await db.select().from(schema.users).where(eq(schema.users.piUid, pi.uid)); // connexion simultanée : on reprend le compte créé
+    }
+  } else if (pi.username && pi.username !== u.piUsername) {
+    await db.update(schema.users).set({ piUsername: pi.username }).where(eq(schema.users.id, u.id));
+  }
+  if (!u.active) throw new HttpError(403, "Ce compte est désactivé. Contactez l'établissement.", 'DISABLED');
+  if (u.role !== 'PARENT' && config.appSurface === 'pi') throw new HttpError(403, "Cette application est réservée aux parents.", 'PARENTS_ONLY');
+  await startSession(req, res, u.id);
+  await audit(req, created ? 'auth.pi_register' : 'auth.pi_login', { userId: u.id, entity: 'user', entityId: u.id, schoolId: u.schoolId });
+  res.status(created ? 201 : 200).json({ user: { ...publicUser(u), piUsername: u.piUsername, needsProfile: u.role === 'PARENT' && !u.firstName } });
+}));
+
+/** Rattache un compte Pi à un compte existant (parent déjà inscrit par e-mail avant la mise en place de Pi). */
+authRouter.post('/pi/link', authenticate, piAllowed, loginLimiter(10), ah(async (req, res) => {
+  const { accessToken } = parse(piToken, req.body);
+  if (req.user!.role !== 'PARENT') throw new HttpError(403, 'Réservé aux comptes parents.', 'FORBIDDEN');
+  const pi = await verifiedPiUser(accessToken);
+  const [other] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.piUid, pi.uid));
+  if (other && other.id !== req.user!.id) throw new HttpError(409, 'Ce compte Pi est déjà rattaché à un autre parent.', 'PI_TAKEN');
+  await db.update(schema.users).set({ piUid: pi.uid, piUsername: pi.username ?? null }).where(eq(schema.users.id, req.user!.id));
+  await audit(req, 'auth.pi_link', { entity: 'user', entityId: req.user!.id });
+  res.json({ ok: true });
+}));
+
+/** Nom d'état civil du parent (nécessaire au dossier scolaire ; seule donnée demandée en plus de l'identité Pi). */
+authRouter.patch('/profile', authenticate, ah(async (req, res) => {
+  if (req.user!.role !== 'PARENT') throw new HttpError(403, 'Réservé aux parents.', 'FORBIDDEN');
+  const d = parse(z.object({ firstName: z.string().trim().min(1).max(80), lastName: z.string().trim().min(1).max(80) }), req.body);
+  const [u] = await db.update(schema.users).set(d).where(eq(schema.users.id, req.user!.id)).returning();
+  res.json({ user: publicUser(u) });
+}));

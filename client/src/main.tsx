@@ -7,7 +7,7 @@ import { SchoolProvider } from './lib/school';
 import { AdminLayout, ParentLayout, PublicLayout, TeacherLayout } from './components/Layouts';
 import { Spinner, Alert } from './components/ui';
 import Home from './pages/Home';
-import { Forgot, Login, Privacy, Register, Reset } from './pages/Auth';
+import { CompleteProfile, Forgot, Login, Privacy, Register, Reset, Terms } from './pages/Auth';
 import { ApplicationDetail, Applications, Children, NewApplication, ParentHome } from './pages/parent/Parent';
 import { AdminApplications, Audit, Classes, Dashboard, News, Notifications, Schools, Students, UsersPage, Years } from './pages/admin/Admin';
 import { TeacherCalendar, TeacherClass, TeacherHome } from './pages/teacher/Teacher';
@@ -22,6 +22,7 @@ function Guard({ space, children }: { space: 'parent' | 'teacher' | 'admin'; chi
   if (loading) return <Spinner />;
   if (!me || !mine) return <Navigate to="/connexion" state={{ from: loc.pathname }} replace />;
   if (mine !== space) return <Navigate to={SPACE_HOME[mine]} replace />;
+  if (me.user.needsProfile) return <CompleteProfile />;
   return <>{children}</>;
 }
 /** Redirige vers la première page autorisée de l'administration (ex. un comptable n'a pas « Inscriptions »). */
@@ -48,6 +49,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="mot-de-passe-oublie" element={<Forgot />} />
             <Route path="reinitialiser" element={<Reset />} />
             <Route path="confidentialite" element={<Privacy />} />
+            <Route path="conditions" element={<Terms />} />
           </Route>
           <Route path="parent" element={<Guard space="parent"><ParentLayout /></Guard>}>
             <Route index element={<ParentHome />} />

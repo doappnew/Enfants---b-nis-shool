@@ -36,7 +36,7 @@ export function PublicLayout() {
       <footer className="bg-navy-900 py-8 text-sm text-navy-200">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4">
           <Logo light />
-          <p>© {new Date().getFullYear()} ENFANTS BÉNIS Schools — Bénin · <Link className="underline" to="/confidentialite">Politique de confidentialité</Link></p>
+          <p>© {new Date().getFullYear()} ENFANTS BÉNIS Schools — Bénin · <Link className="underline" to="/confidentialite">Politique de confidentialité</Link> · <Link className="underline" to="/conditions">Conditions</Link></p>
         </div>
       </footer>
     </div>

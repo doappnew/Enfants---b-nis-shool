@@ -7,7 +7,7 @@ import { forbidden, unauthorized, ah } from '../lib/errors.js';
 import { ROLE_DEFAULTS, type Role } from '../lib/permissions.js';
 
 export interface AuthUser {
-  id: string; role: Role; schoolId: string | null; email: string;
+  id: string; role: Role; schoolId: string | null; email: string | null;
   firstName: string; lastName: string; sessionId: string;
   /** null = accès à tous les établissements (super admin). */
   schoolIds: string[] | null;
@@ -34,6 +34,7 @@ export const authenticate = ah(async (req, _res, next) => {
     .where(and(eq(schema.sessions.id, String(payload.sid)), isNull(schema.sessions.revokedAt), gt(schema.sessions.expiresAt, new Date())));
   if (!row || !row.u.active) throw unauthorized('Session expirée. Veuillez vous reconnecter.');
   const u = row.u;
+  if (config.appSurface === 'pi' && u.role !== 'PARENT') throw forbidden('Cette application est réservée aux parents.');
 
   const perms = new Set<string>(ROLE_DEFAULTS[u.role]);
   const overrides = await db.select().from(schema.userPermissions).where(eq(schema.userPermissions.userId, u.id));

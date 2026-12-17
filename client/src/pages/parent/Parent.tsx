@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Download as DownloadIcon, Baby, Plus, FileText, Upload, Trash2, Download, CheckCircle2, Clock } from 'lucide-react';
 import { api, errMsg, fmtDate, fmtDay, fmtMoney } from '../../lib/api';
@@ -6,6 +6,7 @@ import { useAsync } from '../../lib/useAsync';
 import { useAuth } from '../../lib/auth';
 import { Alert, Badge, Button, Card, Empty, Field, Input, Loadable, PageTitle, Select, Textarea } from '../../components/ui';
 import { t } from '../../i18n';
+import { fmtPi, loadConfig, piAmount, piPay } from '../../lib/pi';
 
 interface Child { id: string; matricule: string | null; firstName: string; lastName: string; birthDate: string; status: string; schoolName: string | null; className: string | null; photoUrl: string | null; relationship: string }
 interface App { id: string; status: string; statusLabel: string; staffNote: string | null; studentId: string; studentName: string; schoolName: string; levelName: string; year: string; submittedAt: string | null }
@@ -244,19 +245,53 @@ interface FinInvoice { id: string; number: string; status: string; year: string;
   payments: { id: string; reference: string; paidAt: string; method: string; amount: number; cancelled: boolean }[];
   discounts: { amount: number; reason: string }[]; moratoriums: { newDueDate: string; reason: string }[] }
 const MODE: Record<string, string> = { ESPECES: 'Espèces', VIREMENT: 'Virement', MOBILE_MONEY: 'Mobile Money', PI_NETWORK: 'Pi Network', AUTRE: 'Autre' };
+interface PiInfo { enabled: boolean; rateFcfa: number | null; network: 'testnet' | 'mainnet'; sandbox: boolean }
+/** Paiement en Pi : le montant en Pi est recalculé et vérifié par le serveur ; la facture n'est créditée qu'après confirmation du réseau Pi. */
+function PiPayBox({ invoice, pi, onDone }: { invoice: FinInvoice; pi: PiInfo; onDone: (flash: { kind: 'success' | 'error'; text: string }) => void }) {
+  const [amount, setAmount] = useState(invoice.outstanding);
+  const [busy, setBusy] = useState(false);
+  const valid = Number.isInteger(amount) && amount > 0 && amount <= invoice.outstanding;
+  const pay = async () => {
+    setBusy(true);
+    try {
+      const cfg = await loadConfig();
+      const r = await piPay(cfg, invoice.id, amount);
+      onDone(r === 'done' ? { kind: 'success', text: 'Paiement reçu. Votre reçu est disponible ci-dessous.' } : { kind: 'success', text: 'Paiement annulé. Rien n\'a été débité.' });
+    } catch (x) { onDone({ kind: 'error', text: `${errMsg(x) || 'Le paiement n\'a pas abouti.'} Si un montant a été débité, il sera pris en compte automatiquement à votre prochaine connexion.` }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="mt-3 rounded-xl bg-gold-50 p-3 ring-1 ring-gold-200" data-testid="pi-box">
+      <p className="text-sm font-semibold text-navy-800">Payer en Pi{pi.network === 'testnet' && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800">TESTNET — aucun vrai Pi</span>}</p>
+      <p className="mt-1 text-xs text-slate-600">Taux fixé par l'école : 1 Pi = {fmtMoney(pi.rateFcfa!)}. Le montant exact en Pi est confirmé avant la signature.</p>
+      <div className="mt-2 flex flex-wrap items-end gap-3">
+        <Field label="Montant à payer (FCFA)"><Input type="number" inputMode="numeric" min={1} max={invoice.outstanding} step={1} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Montant en FCFA" /></Field>
+        <p className="pb-2 text-lg font-extrabold text-navy-800" data-testid="pi-amount">{valid ? fmtPi(piAmount(amount, pi.rateFcfa!)) : '—'}</p>
+        <Button type="button" variant="gold" busy={busy} disabled={!valid} onClick={pay}>Payer en Pi</Button>
+      </div>
+    </div>
+  );
+}
+
 export function ChildFinance({ childId }: { childId: string }) {
-  const f = useAsync(() => api<{ balance: number; overdue: number; invoices: FinInvoice[] }>(`/family/children/${childId}/finance`), [childId]);
+  const f = useAsync(() => api<{ balance: number; overdue: number; invoices: FinInvoice[]; pi?: PiInfo; surface?: string }>(`/family/children/${childId}/finance`), [childId]);
+  const { me } = useAuth(); const [flash, setFlash] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  useEffect(() => { const h = () => f.reload(); window.addEventListener('eb:finance-changed', h); return () => window.removeEventListener('eb:finance-changed', h); }, [f.reload]);
+  const piOn = !!f.data?.pi?.enabled && !!me?.user.piUsername;
+  const piOnly = f.data?.surface === 'pi';
   return (
     <Card><h3 className="mb-3 font-bold text-navy-800">Frais de scolarité</h3>
+      {flash && <div className="mb-3" role="status"><Alert kind={flash.kind === 'error' ? undefined : 'success'}>{flash.text}</Alert></div>}
       <Loadable loading={f.loading} error={f.error} retry={f.reload}>{!f.data?.invoices.length ? <Empty>Aucune facture pour le moment. Vous serez notifié dès l'émission d'une facture.</Empty> : <div className="space-y-4">
         <div className="rounded-xl bg-navy-50 p-4"><p className="text-sm text-slate-600">Reste à payer</p><p className="text-3xl font-extrabold text-navy-800">{fmtMoney(f.data.balance)}</p>
           {f.data.overdue > 0 ? <p className="mt-1 font-semibold text-red-700">Dont {fmtMoney(f.data.overdue)} en retard de paiement.</p> : f.data.balance === 0 ? <p className="mt-1 font-semibold text-success-700">Tout est réglé. Merci !</p> : null}
-          {f.data.balance > 0 && <p className="mt-2 text-sm text-slate-600">Paiement à la caisse de l'école (espèces, virement ou Mobile Money). Un reçu vous est remis et apparaît ici.</p>}</div>
+          {f.data.balance > 0 && !piOnly && <p className="mt-2 text-sm text-slate-600">Paiement à la caisse de l'école (espèces, virement ou Mobile Money). Un reçu vous est remis et apparaît ici.</p>}
+          {f.data.balance > 0 && f.data.pi?.enabled && !piOn && <p className="mt-2 text-sm text-slate-600">Pour payer en Pi, connectez-vous avec Pi depuis le Pi Browser.</p>}</div>
         {f.data.invoices.map((i) => <div key={i.id} className="rounded-xl p-4 ring-1 ring-slate-200">
           <div className="flex flex-wrap items-center justify-between gap-2"><div><b className="font-mono text-sm text-navy-800">{i.number}</b><span className="ml-2 text-sm text-slate-500">{i.year}</span></div><Badge code={i.overdue > 0 ? 'RETARD' : i.status} /></div>
           <ul className="mt-2 divide-y divide-slate-100 text-sm">{i.items.map((it, k) => <li key={k} className="flex justify-between py-1"><span>{it.label}</span><span>{fmtMoney(it.amount)}</span></li>)}
             {i.discounts.map((d, k) => <li key={`d${k}`} className="flex justify-between py-1 text-success-700"><span>Remise — {d.reason}</span><span>−{fmtMoney(d.amount)}</span></li>)}</ul>
           <p className="mt-2 flex justify-between font-semibold"><span>Total {fmtMoney(i.total)}</span><span className={i.outstanding ? 'text-amber-700' : 'text-success-700'}>Reste {fmtMoney(i.outstanding)}</span></p>
+          {piOn && i.outstanding > 0 && (i.status === 'EMISE' || i.status === 'PARTIELLE') && <PiPayBox invoice={i} pi={f.data!.pi!} onDone={(m) => { setFlash(m); f.reload(); }} />}
           {i.installments.length > 0 && <div className="mt-2 text-sm"><p className="font-semibold text-slate-700">Échéancier</p><ul>{i.installments.map((p) => <li key={p.id} className="flex justify-between"><span>{fmtDay(p.effectiveDate)}{p.effectiveDate !== p.dueDate && <span className="text-xs text-amber-700"> (délai accordé)</span>}</span><span>{fmtMoney(p.amount)}</span></li>)}</ul></div>}
           {!i.installments.length && i.dueDate && i.outstanding > 0 && <p className="mt-1 text-sm text-slate-600">À régler avant le {fmtDay(i.dueDate)}.{i.moratoriums.length > 0 && ' Un délai vous a été accordé.'}</p>}
           {i.payments.length > 0 && <div className="mt-3 text-sm"><p className="font-semibold text-slate-700">Paiements reçus</p><ul className="divide-y divide-slate-100">{i.payments.map((p) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5"><span className={p.cancelled ? 'text-slate-400 line-through' : ''}>{fmtDay(p.paidAt)} · {MODE[p.method]} · {fmtMoney(p.amount)}{p.cancelled && ' (annulé)'}</span>

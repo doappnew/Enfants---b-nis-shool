@@ -86,3 +86,12 @@ TEST_DATABASE_URL=postgres://user:pass@localhost:5432/enfants_benis_test npm tes
 - **Espace parent** : solde, factures de ses enfants uniquement, remises, échéances, reçus PDF.
 - Le mode `PI_NETWORK` est volontairement refusé en saisie manuelle : il sera créé uniquement par le flux serveur de la phase 4.
 - Tests : 71 (dont invariants du journal, concurrence, isolation entre écoles et familles).
+
+## Phase 4 — Pi Network (livrée, à valider sur Testnet)
+
+- Connexion des parents avec Pi (jeton vérifié côté serveur auprès de Pi, rien n'est cru du navigateur) et paiement des factures en Pi (flux officiel en 3 étapes : approbation → signature → finalisation).
+- Les factures restent en FCFA ; le taux FCFA/Pi est fixé par chaque école. Le montant en Pi est calculé par le serveur.
+- Le compte de l'élève n'est crédité qu'après la finalisation confirmée par Pi ; toutes les routes sont rejouables (aucun doublon possible), les paiements incomplets sont repris à la connexion.
+- Trois « surfaces » selon `APP_SURFACE` : `pi` (application enregistrée chez Pi : parents, connexion Pi uniquement), `backoffice` (personnel, hors Pi), `full` (développement).
+- Exigences, interdits et plan Testnet → Mainnet : **docs/PI_NETWORK_EXIGENCES.md** (à lire avant d'enregistrer l'application).
+- Tests : un faux serveur Pi (`server/tests/piMock.ts`) simule l'API officielle ; aucune clé ni argent réel n'est nécessaire.

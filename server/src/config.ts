@@ -13,5 +13,21 @@ export const config = {
   sessionTtlHours: Number(process.env.SESSION_TTL_HOURS ?? 12),
   clientOrigins: (process.env.CLIENT_ORIGINS ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
   storageDir: process.env.STORAGE_DIR ?? './storage',
+  /** full : développement/tests (tout actif) ; pi : application exposée à Pi (parents, connexion Pi seule) ; backoffice : personnel (e-mail, sans Pi). */
+  appSurface: (process.env.APP_SURFACE ?? 'full') as 'full' | 'pi' | 'backoffice',
+  pi: {
+    network: (process.env.PI_NETWORK ?? 'testnet') as 'testnet' | 'mainnet',
+    apiKey: process.env.PI_API_KEY ?? '', // serveur uniquement : ne jamais exposer, ne jamais journaliser
+    apiBase: (process.env.PI_API_BASE ?? 'https://api.minepi.com/v2').replace(/\/$/, ''),
+    sandbox: process.env.PI_SANDBOX === 'true',
+    appWallet: process.env.PI_APP_WALLET ?? '', // adresse publique G… (facultatif : si présente, vérifiée sur chaque paiement)
+    validationKey: process.env.PI_VALIDATION_KEY ?? '',
+  },
 };
+if (!['full', 'pi', 'backoffice'].includes(config.appSurface)) throw new Error('APP_SURFACE doit valoir full, pi ou backoffice');
+if (!['testnet', 'mainnet'].includes(config.pi.network)) throw new Error('PI_NETWORK doit valoir testnet ou mainnet');
+if (isProd && config.appSurface !== 'backoffice' && !config.pi.apiKey) throw new Error('PI_API_KEY est obligatoire en production sur la surface Pi');
+if (config.pi.sandbox && isProd) throw new Error('PI_SANDBOX ne doit pas être activé en production');
+/** Le SDK ne peut parler à Pi que si un réseau cohérent est choisi : la clé d'un réseau ne sert jamais à l'autre. */
+export const piEnabledOnThisSurface = () => config.appSurface !== 'backoffice';
 if (isProd && config.jwtSecret.length < 32) throw new Error('JWT_SECRET trop court (32 caractères minimum)');
