@@ -1,5 +1,5 @@
 import PDFDocument from 'pdfkit';
-import { amountInWords, fmtMoney } from './money.js';
+import { amountInWords, unitWords, fmtMoney } from './money.js';
 
 const NAVY = '#0b2a5b', GOLD = '#e7b94a', GREY = '#5b6575', LINE = '#d5dbe5';
 export const METHOD_LABEL: Record<string, string> = { ESPECES: 'Espèces', VIREMENT: 'Virement bancaire', MOBILE_MONEY: 'Mobile Money', PI_NETWORK: 'Pi Network', AUTRE: 'Autre' };
@@ -43,7 +43,7 @@ export function renderReceipt(r: ReceiptData): InstanceType<typeof PDFDocument> 
   doc.roundedRect(28, 176, W, 50, 8).lineWidth(1).strokeColor(LINE).stroke();
   doc.font('Helvetica').fontSize(8).fillColor(GREY).text('MONTANT REÇU', 40, 184, { lineBreak: false });
   doc.font('Helvetica-Bold').fontSize(20).fillColor(NAVY).text(fmtMoney(r.amount), 40, 196, { lineBreak: false });
-  const words = `Arrêté le présent reçu à la somme suivante : ${amountInWords(r.amount)} francs CFA.`;
+  const words = `Arrêté le présent reçu à la somme suivante : ${amountInWords(r.amount)} ${unitWords()}.`;
   doc.font('Helvetica-Oblique').fontSize(8.5).fillColor('#111827').text(words, 250, 186, { width: W - 232, height: 36 });
 
   cell('Total de la facture', fmtMoney(r.invoice.total), 28, 238, 180); cell('Reste à payer sur cette facture', fmtMoney(r.invoice.outstanding), 230, 238, 220);

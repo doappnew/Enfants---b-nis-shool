@@ -168,7 +168,7 @@ export function Terms() {
       <h2 className="text-xl font-bold text-navy-800">Usage</h2>
       <p>Cet espace permet aux parents de suivre la scolarité de leurs enfants, de consulter les résultats et de régler les frais de scolarité. Chaque parent ne consulte que les dossiers de ses propres enfants.</p>
       <h2 className="text-xl font-bold text-navy-800">Paiements en Pi</h2>
-      <p>Les frais sont facturés en FCFA. Le montant en Pi est calculé selon le taux fixé par l'établissement au moment du paiement et affiché avant que vous ne validiez. Un paiement n'est enregistré, et un reçu n'est émis, qu'après confirmation par le réseau Pi. Une transaction Pi est définitive : en cas d'erreur, un remboursement est traité par l'établissement, manuellement, après vérification.</p>
+      <p>Le montant en Pi est affiché avant que vous ne validiez ; s'il est converti depuis une autre monnaie, c'est au taux fixé par l'établissement au moment du paiement. Un paiement n'est enregistré, et un reçu n'est émis, qu'après confirmation par le réseau Pi. Une transaction Pi est définitive : en cas d'erreur, un remboursement est traité par l'établissement, manuellement, après vérification.</p>
       <h2 className="text-xl font-bold text-navy-800">Responsabilités</h2>
       <p>L'établissement reste responsable de la gestion de la scolarité. Pi Network n'est pas partie aux relations entre les familles et l'établissement.</p>
     </div>

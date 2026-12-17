@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { api } from './api';
+import { api, setUnit } from './api';
 
 /** Configuration publique : surface déployée (full | pi | backoffice) et réseau Pi. Aucun secret. */
-export interface PublicConfig { surface: 'full' | 'pi' | 'backoffice'; pi: { enabled: boolean; network: 'testnet' | 'mainnet'; sandbox: boolean } }
+export interface PublicConfig { surface: 'full' | 'pi' | 'backoffice'; unit: 'FCFA' | 'PI'; pi: { enabled: boolean; network: 'testnet' | 'mainnet'; sandbox: boolean } }
 let cfgPromise: Promise<PublicConfig> | null = null;
-export const loadConfig = () => (cfgPromise ??= api<PublicConfig>('/public/config').catch((e) => { cfgPromise = null; throw e; }));
+export const loadConfig = () => (cfgPromise ??= api<PublicConfig>('/public/config').then((c) => { setUnit(c.unit); return c; }).catch((e) => { cfgPromise = null; throw e; }));
 export function usePublicConfig() {
   const [cfg, setCfg] = useState<PublicConfig | null>(null);
-  useEffect(() => { loadConfig().then(setCfg).catch(() => setCfg({ surface: 'full', pi: { enabled: false, network: 'testnet', sandbox: false } })); }, []);
+  useEffect(() => { loadConfig().then(setCfg).catch(() => setCfg({ surface: 'full', unit: 'FCFA', pi: { enabled: false, network: 'testnet', sandbox: false } })); }, []);
   return cfg;
 }
 

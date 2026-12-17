@@ -199,7 +199,7 @@ function SchoolForm({ school, onClose, onDone }: { school: FullSchool | null; on
     e.preventDefault(); setErr(''); setBusy(true); const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     const num = (s: string) => (s === '' ? null : Number(s));
     const body = { code: f.code, name: f.name, address: f.address || null, city: f.city || null, phone: f.phone || null, email: f.email || null, latitude: num(f.latitude), longitude: num(f.longitude),
-      vitrine: { history: f.history, vision: f.vision, values: f.values, infrastructure: f.infrastructure },
+      vitrine: { history: f.history, vision: f.vision, values: f.values, infrastructure: f.infrastructure, hours: f.hours },
       requiredDocuments: f.requiredDocuments.split(',').map((s) => s.trim()).filter(Boolean) };
     try { school ? await api(`/schools/${school.id}`, { method: 'PATCH', body }) : await api('/schools', { body }); onDone(); } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
   };
@@ -215,6 +215,7 @@ function SchoolForm({ school, onClose, onDone }: { school: FullSchool | null; on
         <Field label="Vision"><Textarea name="vision" rows={2} defaultValue={v.vision} /></Field>
         <Field label="Valeurs (une par ligne)"><Textarea name="values" rows={3} defaultValue={v.values} /></Field>
         <Field label="Infrastructures"><Textarea name="infrastructure" rows={3} defaultValue={v.infrastructure} /></Field>
+        <Field label="Horaires et calendrier (affichés sur le site)"><Textarea name="hours" rows={4} defaultValue={v.hours} /></Field>
         <Field label="Documents obligatoires à l'inscription" hint="Codes séparés par des virgules : acte_naissance, bulletin_precedent, photo_identite, carnet_vaccination"><Input name="requiredDocuments" defaultValue={school?.settings.requiredDocuments?.join(', ') ?? ''} /></Field>
         <div className="flex gap-3"><Button type="submit" busy={busy}>{t('common.save')}</Button><Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button></div>
       </form>

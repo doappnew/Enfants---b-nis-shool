@@ -6,7 +6,7 @@ import { ah, badRequest, conflict, notFound, parse, pgCode } from '../lib/errors
 import { audit } from '../lib/audit.js';
 import { assertSchool, canAccessSchool, requirePerm } from '../middleware/auth.js';
 import { ensureAccount, lockInvoice, nextNumber, notifyParents, post, refreshStatus, invoiceOutstanding, reservedByPi, type Tx } from '../lib/finance.js';
-import { fmtMoney, overdueInfo, percentAmount, todayBenin, toCsv, type OverdueResult } from '../lib/money.js';
+import { fmtMoney, unitName, overdueInfo, percentAmount, todayBenin, toCsv, type OverdueResult } from '../lib/money.js';
 import { METHOD_LABEL, renderReceipt, type ReceiptData } from '../lib/receiptPdf.js';
 
 export const financeRouter = Router();
@@ -85,7 +85,7 @@ async function checkScope(schoolId: string, yearId: string, levelId?: string | n
 financeRouter.get('/fees', requirePerm('finance.read'), ah(async (req, res) => {
   const q = parse(z.object({ schoolId: uuid, schoolYearId: uuid }), req.query); assertSchool(req.user!, q.schoolId);
   const rows = await db.select({ fee: schema.fees, levelName: schema.levels.name }).from(schema.fees).leftJoin(schema.levels, eq(schema.levels.id, schema.fees.levelId))
-    .where(and(eq(schema.fees.schoolId, q.schoolId), eq(schema.fees.schoolYearId, q.schoolYearId))).orderBy(schema.levels.name, schema.fees.label);
+    .where(and(eq(schema.fees.schoolId, q.schoolId), eq(schema.fees.schoolYearId, q.schoolYearId))).orderBy(sql`${schema.levels.position} nulls first`, sql`case ${schema.fees.kind} when 'INSCRIPTION' then 1 when 'UNIFORME' then 2 when 'FOURNITURES' then 3 when 'SCOLARITE' then 4 else 5 end`, schema.fees.label);
   res.json({ fees: rows.map((r) => ({ ...r.fee, levelName: r.levelName })) });
 }));
 financeRouter.post('/fees', requirePerm('finance.write'), ah(async (req, res) => {
@@ -508,14 +508,14 @@ financeRouter.get('/export/invoices.csv', requirePerm('finance.read'), ah(async 
   const rows = await baseQuery().where(and(eq(I.schoolId, q.schoolId), eq(I.schoolYearId, q.schoolYearId), inArray(I.status, ['EMISE', 'PARTIELLE', 'PAYEE', 'ANNULEE']))).orderBy(I.number);
   const en = await enrich(rows.map((r) => r.inv));
   await audit(req, 'finance.export_invoices', { schoolId: q.schoolId, details: { rows: rows.length } });
-  csvResponse(res, 'factures.csv', [['Facture', 'Statut', 'Élève', 'Matricule', 'Classe', 'Total FCFA', 'Payé FCFA', 'Reste FCFA', 'En retard FCFA', 'Date limite'],
+  csvResponse(res, 'factures.csv', [['Facture', 'Statut', 'Élève', 'Matricule', 'Classe', `Total ${unitName()}`, `Payé ${unitName()}`, `Reste ${unitName()}`, `En retard ${unitName()}`, 'Date limite'],
     ...rows.map((r) => { const x = shape(r, en.get(r.inv.id)!); return [x.number, x.status, x.student.name, x.student.matricule, x.className, x.total, x.paid, x.outstanding, x.overdue, x.effectiveDueDate]; })]);
 }));
 financeRouter.get('/export/payments.csv', requirePerm('finance.read'), ah(async (req, res) => {
   const q = parse(scope.extend({ from: day.optional(), to: day.optional() }), req.query); assertSchool(req.user!, q.schoolId);
   const rows = await paymentRows(q);
   await audit(req, 'finance.export_payments', { schoolId: q.schoolId, details: { rows: rows.length } });
-  csvResponse(res, 'paiements.csv', [['Reçu', 'Date', 'Élève', 'Matricule', 'Facture', 'Mode', 'Référence', 'Montant FCFA', 'Statut', 'Caissier'],
+  csvResponse(res, 'paiements.csv', [['Reçu', 'Date', 'Élève', 'Matricule', 'Facture', 'Mode', 'Référence', `Montant ${unitName()}`, 'Statut', 'Caissier'],
     ...rows.map((r) => [r.reference, r.paidAt, r.student, r.matricule, r.invoiceNumber, METHOD_LABEL[r.method] ?? r.method, r.externalRef, r.amount, r.status, r.cashier])]);
 }));
 

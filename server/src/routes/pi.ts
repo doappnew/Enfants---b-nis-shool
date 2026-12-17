@@ -29,6 +29,8 @@ function upstream(e: unknown): never {
   if (e instanceof PiApiError) throw new HttpError(502, e.status === 0 ? 'Le service Pi ne répond pas. Réessayez.' : `Pi a refusé l'opération (code ${e.status}).`, 'PI_UPSTREAM');
   throw e;
 }
+/** En phase de test (unité PI) les montants sont déjà en Pi : taux 1. Sinon taux fixé par l'école. */
+const effectiveRate = (schoolRate: number | null) => (config.accountingUnit === 'PI' ? 1 : schoolRate);
 const networkLabelOk = (n: string) => (config.pi.network === 'testnet' ? /testnet/i.test(n) : /pi network/i.test(n) && !/testnet/i.test(n));
 
 /* ───────────── Réglages de l'école (direction) ───────────── */
@@ -36,11 +38,11 @@ piRouter.get('/settings', requirePerm('finance.read'), ah(async (req, res) => {
   const { schoolId } = parse(z.object({ schoolId: uuid }), req.query); assertSchool(req.user!, schoolId);
   const [s] = await db.select({ enabled: schema.schools.piEnabled, rate: schema.schools.piRateFcfa }).from(schema.schools).where(eq(schema.schools.id, schoolId));
   if (!s) throw notFound();
-  res.json({ enabled: s.enabled, rateFcfa: s.rate, network: config.pi.network, sandbox: config.pi.sandbox, apiKeyConfigured: !!config.pi.apiKey, surface: config.appSurface });
+  res.json({ enabled: s.enabled, rateFcfa: effectiveRate(s.rate), unit: config.accountingUnit, network: config.pi.network, sandbox: config.pi.sandbox, apiKeyConfigured: !!config.pi.apiKey, surface: config.appSurface });
 }));
 piRouter.put('/settings', requirePerm('finance.adjust'), ah(async (req, res) => {
   const d = parse(z.object({ schoolId: uuid, enabled: z.boolean(), rateFcfa: z.number().int().min(1).max(100_000_000).nullable() }), req.body); assertSchool(req.user!, d.schoolId);
-  if (d.enabled && !d.rateFcfa) throw badRequest("Indiquez le taux (FCFA pour 1 Pi) avant d'activer le paiement en Pi.");
+  if (d.enabled && !d.rateFcfa && config.accountingUnit !== 'PI') throw badRequest("Indiquez le taux (FCFA pour 1 Pi) avant d'activer le paiement en Pi.");
   const [before] = await db.select({ enabled: schema.schools.piEnabled, rate: schema.schools.piRateFcfa }).from(schema.schools).where(eq(schema.schools.id, d.schoolId));
   await db.update(schema.schools).set({ piEnabled: d.enabled, piRateFcfa: d.rateFcfa }).where(eq(schema.schools.id, d.schoolId));
   await audit(req, 'pi.settings', { entity: 'school', entityId: d.schoolId, schoolId: d.schoolId, details: { before, after: { enabled: d.enabled, rate: d.rateFcfa } } });
@@ -121,7 +123,7 @@ async function finalize(user: NonNullable<Express.Request['user']>, paymentId: s
       const [acc] = await tx.select().from(schema.studentAccounts).where(eq(schema.studentAccounts.id, inv.accountId));
       const reference = await nextNumber(tx, `receipt:${inv.schoolId}:${inv.schoolYearId}`, `RC-${school.code}-${year.label}`);
       const [p] = await tx.insert(schema.payments).values({ invoiceId: inv.id, studentId: acc.studentId, method: 'PI_NETWORK', status: 'CONFIRME', amount: credited, reference, externalRef: txid,
-        note: `Pi ${cur.amountPi} au taux de ${cur.rateFcfaPerPi} FCFA`, confirmedBy: null }).returning();
+        note: `Pi ${cur.amountPi}${config.accountingUnit === 'PI' ? '' : ` au taux de ${cur.rateFcfaPerPi} FCFA`}`, confirmedBy: null }).returning();
       paymentRowId = p.id;
       await post(tx, { accountId: inv.accountId, invoiceId: inv.id, kind: 'CREDIT', amount: credited, externalId: `payment:${p.id}`, paymentId: p.id, userId: null, metadata: { reference, method: 'PI_NETWORK', txid, piPaymentId: paymentId } });
       const st = await refreshStatus(tx, inv);
@@ -171,15 +173,16 @@ piRouter.post('/intents', payGate, parentOnly, ah(async (req, res) => {
   const [me] = await db.select({ piUid: schema.users.piUid }).from(schema.users).where(eq(schema.users.id, req.user!.id));
   if (!me?.piUid) throw new HttpError(400, 'Connectez-vous avec Pi pour payer en Pi.', 'PI_LOGIN_REQUIRED');
   const { inv, school } = await invoiceForParent(req.user!, d.invoiceId);
-  if (!school.piEnabled || !school.piRateFcfa) throw conflict("Le paiement en Pi n'est pas activé pour cet établissement.");
+  const rate = effectiveRate(school.piRateFcfa);
+  if (!school.piEnabled || !rate) throw conflict("Le paiement en Pi n'est pas activé pour cet établissement.");
   await settleOpenIntents(req.user!);
   const intent = await db.transaction(async (tx) => {
     const live = await lockInvoice(tx, inv.id);
     if (live.status !== 'EMISE' && live.status !== 'PARTIELLE') throw conflict("Cette facture n'accepte pas de paiement.");
     const available = (await invoiceOutstanding(tx, inv.id)) - (await reservedByPi(tx, inv.id));
     if (d.amountFcfa > available) throw badRequest(`Le montant dépasse le reste à payer (${fmtMoney(Math.max(available, 0))}).`);
-    const [i] = await tx.insert(N).values({ userId: req.user!.id, invoiceId: inv.id, schoolId: inv.schoolId, amountFcfa: d.amountFcfa, rateFcfaPerPi: school.piRateFcfa!,
-      amountPi: String(toPiAmount(d.amountFcfa, school.piRateFcfa!)), network: config.pi.network }).returning();
+    const [i] = await tx.insert(N).values({ userId: req.user!.id, invoiceId: inv.id, schoolId: inv.schoolId, amountFcfa: d.amountFcfa, rateFcfaPerPi: rate,
+      amountPi: String(toPiAmount(d.amountFcfa, rate)), network: config.pi.network }).returning();
     return i;
   });
   await audit(req, 'pi.intent_created', { entity: 'pi_intent', entityId: intent.id, schoolId: inv.schoolId, details: { amountFcfa: d.amountFcfa, amountPi: intent.amountPi, rate: intent.rateFcfaPerPi, invoice: inv.number } });

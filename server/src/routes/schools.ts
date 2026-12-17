@@ -22,7 +22,7 @@ const body = z.object({
   // Contenu de la vitrine et paramètres d'inscription, modifiables sans toucher au code.
   vitrine: z.object({
     history: z.string().trim().max(5000).optional(), vision: z.string().trim().max(3000).optional(),
-    values: z.string().trim().max(3000).optional(), infrastructure: z.string().trim().max(5000).optional(),
+    values: z.string().trim().max(3000).optional(), infrastructure: z.string().trim().max(5000).optional(), hours: z.string().trim().max(1500).optional(),
   }).optional(),
   requiredDocuments: z.array(z.string().regex(/^[a-z0-9_]+$/).max(40)).max(10).optional(),
 });

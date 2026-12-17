@@ -1,20 +1,15 @@
 import bcrypt from 'bcryptjs';
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { db, pool, schema } from './index.js';
 import { PERMISSIONS } from '../lib/permissions.js';
-import { seedDefaultLevels } from '../lib/structure.js';
+import { seedStructure } from './seedStructure.js';
 
 /** Idempotent : peut être relancé sans créer de doublons. Ne crée AUCUNE donnée fictive d'élève ou de parent. */
 export async function seed() {
   await db.insert(schema.permissions).values(Object.entries(PERMISSIONS).map(([code, label]) => ({ code, label }))).onConflictDoNothing();
 
-  let [school] = await db.select().from(schema.schools).where(eq(schema.schools.code, 'EB1'));
-  if (!school) {
-    [school] = await db.insert(schema.schools).values({
-      code: 'EB1', name: 'Complexe scolaire Enfants Bénis',
-    }).returning();
-  }
-  await seedDefaultLevels(school.id);
+  // Écoles, niveaux, classes et tarifs de test : voir seedStructure.ts (modifiables ensuite par l'administrateur).
+  for (const line of await seedStructure()) console.log(line);
 
   const email = (process.env.SEED_ADMIN_EMAIL ?? 'admin@enfantsbenis.example').toLowerCase();
   const [exists] = await db.select({ id: schema.users.id }).from(schema.users).where(sql`lower(${schema.users.email}) = ${email}`);

@@ -14,6 +14,8 @@ export const config = {
   clientOrigins: (process.env.CLIENT_ORIGINS ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
   storageDir: process.env.STORAGE_DIR ?? './storage',
   /** full : développement/tests (tout actif) ; pi : application exposée à Pi (parents, connexion Pi seule) ; backoffice : personnel (e-mail, sans Pi). */
+  // Unité des montants de la comptabilité : FCFA (réel) ou PI (phase de test : les tarifs sont saisis directement en Pi, 1 unité = 1 Pi).
+  accountingUnit: (process.env.ACCOUNTING_UNIT === 'PI' ? 'PI' : 'FCFA') as 'FCFA' | 'PI',
   appSurface: (process.env.APP_SURFACE ?? 'full') as 'full' | 'pi' | 'backoffice',
   pi: {
     network: (process.env.PI_NETWORK ?? 'testnet') as 'testnet' | 'mainnet',

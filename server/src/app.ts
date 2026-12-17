@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { config } from './config.js';
+import { setAccountingUnit } from './lib/money.js';
 import { errorHandler } from './lib/errors.js';
 import { authenticate } from './middleware/auth.js';
 import { apiLimiter, originCheck } from './middleware/security.js';
@@ -26,6 +27,7 @@ import { galleryRouter, publicGalleryRouter } from './routes/gallery.js';
 import { adminRouter, contentRouter, notificationsRouter } from './routes/admin.js';
 
 export function createApp() {
+  setAccountingUnit(config.accountingUnit);
   const app = express();
   app.set('trust proxy', config.isProd ? 1 : false);
   app.disable('x-powered-by');

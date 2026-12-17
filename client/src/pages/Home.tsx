@@ -6,7 +6,7 @@ import { Button, Card, Empty, Loadable } from '../components/ui';
 import { LogoMark } from '../components/Logo';
 import { t } from '../i18n';
 
-interface School { id: string; name: string; address: string | null; city: string | null; phone: string | null; email: string | null; latitude: number | null; longitude: number | null; vitrine: { history?: string; vision?: string; values?: string; infrastructure?: string } }
+interface School { id: string; name: string; address: string | null; city: string | null; phone: string | null; email: string | null; latitude: number | null; longitude: number | null; vitrine: { history?: string; vision?: string; values?: string; infrastructure?: string; hours?: string } }
 interface Ann { id: string; title: string; body: string; kind: string; imageUrl: string | null; eventDate: string | null; createdAt: string }
 
 const orders = [
@@ -123,6 +123,7 @@ export default function Home() {
               {list.map((s) => (
                 <Card key={s.id}>
                   <h3 className="text-lg font-bold text-navy-800">{s.name}</h3>
+                  {s.vitrine.hours && <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{s.vitrine.hours}</p>}
                   <ul className="mt-3 space-y-2 text-slate-700">
                     {(s.address || s.city) && <li className="flex gap-2"><MapPin className="h-5 w-5 shrink-0 text-gold-600" />{[s.address, s.city].filter(Boolean).join(', ')}</li>}
                     {s.phone && <li className="flex gap-2"><Phone className="h-5 w-5 shrink-0 text-gold-600" /><a href={`tel:${s.phone}`}>{s.phone}</a></li>}

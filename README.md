@@ -102,3 +102,6 @@ TEST_DATABASE_URL=postgres://user:pass@localhost:5432/enfants_benis_test npm tes
 - **Annonces aux familles** (notifications) à tout l'établissement ou à une classe.
 - **Galerie** photos/vidéos : un média montrant des enfants reste interne tant que l'école n'a pas attesté détenir l'autorisation écrite des parents ; retirer l'attestation dépile aussitôt la publication.
 - **Exports** Excel et PDF : liste des élèves/classe, état des factures et paiements, présences. Droits vérifiés côté serveur, chaque export est tracé dans le journal d'audit, protection contre l'injection de formules Excel.
+
+## Structure réelle et tarifs de test en Pi
+Les 5 sites, les niveaux, les filières et un barème de tarifs de **test en Pi** sont chargés par `npm run db:seed`. Tout est modifiable depuis l'espace administrateur. Détails : **docs/STRUCTURE_ET_TARIFS.md**.
