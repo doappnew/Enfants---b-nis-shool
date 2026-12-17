@@ -74,3 +74,5 @@ export const FAQ = [
   ['Comment parler à un enseignant ?', "Depuis l'onglet Messages de votre espace : vous écrivez à la direction ou aux enseignants de la classe de votre enfant."],
   ['Puis-je payer sans internet ?', "Non, le paiement en Pi se fait depuis l'application. Vous pouvez toutefois régler à la caisse de l'école, où la comptabilité enregistre le versement."],
 ];
+
+export const MEDIA_CATEGORIES: [string, string][] = [['SALLES', 'Salles de classe'], ['INFRASTRUCTURES', 'Infrastructures'], ['PEDAGOGIE', 'Activités pédagogiques'], ['CULTURE', 'Activités culturelles'], ['SPORT', 'Activités sportives'], ['CEREMONIES', 'Cérémonies'], ['EVENEMENTS', 'Événements scolaires'], ['PRESENTATION', 'Vidéos de présentation'], ['PORTES_OUVERTES', 'Journées portes ouvertes'], ['AUTRE', 'Autres']];

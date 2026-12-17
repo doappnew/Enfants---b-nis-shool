@@ -510,6 +510,7 @@ export const media = pgTable('media', {
   sizeBytes: integer('size_bytes'),
   uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
   caption: text('caption'),
+  category: varchar('category', { length: 30 }).notNull().default('AUTRE'),
   publicVisible: boolean('public_visible').notNull().default(false),
   containsMinors: boolean('contains_minors').notNull().default(true),
   consentVerified: boolean('consent_verified').notNull().default(false),

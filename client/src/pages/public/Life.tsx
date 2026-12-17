@@ -1,5 +1,7 @@
 import { CalendarDays, Images, Megaphone, Trophy } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { MEDIA_CATEGORIES } from '../../lib/vitrine';
 import { Block, PageHero } from '../../components/PublicUi';
 import { Card, Empty, Loadable } from '../../components/ui';
 import { fmtDate } from '../../lib/api';
@@ -23,7 +25,8 @@ export function AnnGrid({ items, empty }: { items: Ann[]; empty: string }) {
 
 /** Onglet « Vie scolaire » : actualités, événements, résultats, témoignages, galerie. */
 export default function Life() {
-  const anns = useAnnouncements(); const media = useGallery();
+  const anns = useAnnouncements(); const media = useGallery(); const [cat, setCat] = useState('');
+  const all = media.data?.media ?? []; const shown = all.filter((m) => !cat || m.category === cat); const cats = MEDIA_CATEGORIES.filter(([k]) => all.some((m) => m.category === k));
   const by = (k: string) => (anns.data?.announcements ?? []).filter((a) => a.kind === k);
   return (
     <>
@@ -38,12 +41,13 @@ export default function Life() {
       </Loadable>
       <Block id="galerie" tint kicker="En images" title="Galerie photos et vidéos">
         <Loadable loading={media.loading} error={media.error} retry={media.reload}>
-          {media.data?.media.length ? (
+          {all.length ? (<>
+            {cats.length > 1 && <div className="mb-4 flex flex-wrap gap-2"><button onClick={() => setCat('')} className={`rounded-full px-4 py-2 text-sm font-bold ${!cat ? 'bg-navy-800 text-white' : 'bg-white text-navy-800 ring-1 ring-slate-300'}`}>Tout</button>{cats.map(([k, l]) => <button key={k} onClick={() => setCat(k)} className={`rounded-full px-4 py-2 text-sm font-bold ${cat === k ? 'bg-navy-800 text-white' : 'bg-white text-navy-800 ring-1 ring-slate-300'}`}>{l}</button>)}</div>}
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {media.data.media.map((m) => m.kind === 'video'
+              {shown.map((m) => m.kind === 'video'
                 ? <video key={m.id} src={m.url} controls preload="none" className="aspect-video w-full rounded-xl bg-black" />
-                : <figure key={m.id}><img src={m.url} alt={m.caption ?? ''} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />{m.caption && <figcaption className="mt-1 text-sm text-slate-600">{m.caption}</figcaption>}</figure>)}
-            </div>
+                : <figure key={m.id}><img src={m.url} alt={m.caption ?? ''} loading="lazy" className="aspect-square w-full rounded-xl object-cover" /><figcaption className="mt-1 text-sm text-slate-600">{m.caption}{m.date && <span className="block text-xs text-slate-400">{fmtDate(m.date)}</span>}</figcaption></figure>)}
+            </div></>
           ) : <div className="rounded-2xl bg-white p-8 text-center ring-1 ring-slate-200"><Images className="mx-auto h-10 w-10 text-slate-300" /><p className="mt-2 text-slate-500">Les photos et vidéos de l'école seront publiées ici, avec l'accord des familles.</p></div>}
         </Loadable>
         <p className="mt-6 text-sm text-slate-500">Des questions ? <Link to="/contact" className="font-bold text-navy-800 underline">Contactez-nous</Link>.</p>

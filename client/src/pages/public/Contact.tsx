@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Clock, Mail, MapPin, Phone } from 'lucide-react';
+import { Clock, Mail, MapPin, Navigation, Phone } from 'lucide-react';
 import { Block, PageHero } from '../../components/PublicUi';
 import { Button, Card, Empty, Loadable } from '../../components/ui';
 import { HOURS } from '../../lib/vitrine';
@@ -24,6 +24,7 @@ export default function Contact() {
                     {s.email && <li className="flex gap-2"><Mail className="h-5 w-5 shrink-0 text-gold-600" /><a href={`mailto:${s.email}`} className="font-semibold">{s.email}</a></li>}
                     <li className="flex gap-2"><Clock className="mt-0.5 h-5 w-5 shrink-0 text-gold-600" /><span className="whitespace-pre-line">{s.vitrine.hours || HOURS.map((h) => `${h.label} : ${h.value}`).join('\n')}</span></li>
                   </ul>
+                  {s.latitude != null && s.longitude != null && <a className="mt-4 inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2.5 font-semibold text-white" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/directions?route=%3B${s.latitude}%2C${s.longitude}`}><Navigation className="h-4 w-4" />Obtenir l'itinéraire</a>}
                   {s.latitude != null && s.longitude != null
                     ? <iframe title={`Carte — ${s.name}`} loading="lazy" className="mt-4 h-60 w-full rounded-xl ring-1 ring-slate-200" src={`https://www.openstreetmap.org/export/embed.html?bbox=${s.longitude - 0.01}%2C${s.latitude - 0.006}%2C${s.longitude + 0.01}%2C${s.latitude + 0.006}&layer=mapnik&marker=${s.latitude}%2C${s.longitude}`} />
                     : <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Le plan d'accès sera ajouté par la direction.</p>}
