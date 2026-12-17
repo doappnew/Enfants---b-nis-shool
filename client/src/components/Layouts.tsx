@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Banknote, Coins, Receipt, Wallet, BookOpenCheck, CalendarCheck, ClipboardCheck, FileBadge, Library, Bell, Building2, CalendarDays, ClipboardList, FileText, GraduationCap, Home, LayoutDashboard, Layers, LogOut, Menu, Newspaper, ScrollText, ShieldCheck, Users, X, Baby } from 'lucide-react';
+import { Banknote, Coins, Receipt, Wallet, BookOpenCheck, CalendarCheck, ClipboardCheck, FileBadge, Library, Bell, Building2, CalendarDays, ClipboardList, FileText, GraduationCap, Home, LayoutDashboard, Layers, LogOut, Menu, Newspaper, ScrollText, ShieldCheck, Users, X, Baby, Mail, Images } from 'lucide-react';
 import { Logo } from './Logo';
 import { SPACE_HOME, useAuth } from '../lib/auth';
 import { t } from '../i18n';
@@ -102,6 +102,8 @@ export const AdminLayout = () => (
     { to: '/admin/etablissements', label: 'Établissements', icon: <Building2 className={ic} /> },
     { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: <Users className={ic} />, perm: 'users.manage' },
     { to: '/admin/actualites', label: 'Actualités', icon: <Newspaper className={ic} />, perm: 'content.manage' },
+    { to: '/admin/galerie', label: 'Galerie', icon: <Images className={ic} />, perm: 'content.manage' },
+    { to: '/admin/messages', label: 'Messages', icon: <Mail className={ic} />, perm: 'messages.send' },
     { to: '/admin/notifications', label: 'Notifications', icon: <Bell className={ic} /> },
     { to: '/admin/audit', label: "Journal d'audit", icon: <ScrollText className={ic} />, perm: 'audit.read' },
   ]} />
@@ -110,6 +112,7 @@ export const TeacherLayout = () => (
   <Shell title="Espace enseignant" items={[
     { to: '/enseignant', label: 'Mes classes', icon: <GraduationCap className={ic} />, end: true },
     { to: '/enseignant/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
+    { to: '/enseignant/messages', label: 'Messages', icon: <Mail className={ic} /> },
     { to: '/enseignant/notifications', label: 'Notifications', icon: <Bell className={ic} /> },
   ]} />
 );
@@ -119,6 +122,7 @@ export const ParentLayout = () => (
     { to: '/parent/enfants', label: 'Mes enfants', icon: <Baby className={ic} /> },
     { to: '/parent/inscriptions', label: 'Inscriptions', icon: <FileText className={ic} /> },
     { to: '/parent/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
+    { to: '/parent/messages', label: 'Messages', icon: <Mail className={ic} /> },
     { to: '/parent/notifications', label: 'Notifications', icon: <Bell className={ic} /> },
   ]} />
 );

@@ -51,3 +51,9 @@ Montants en FCFA entiers. Source de vérité : `payment_transactions` (DEBIT, CR
 - Réservation : un paiement Pi ouvert (30 min) réserve son montant ; la caisse, les remises et l'annulation de facture en tiennent compte.
 - Cas limite (facture soldée entre-temps) : seul le dû est crédité, le surplus est tracé (`pi.surplus`) et la caisse est alertée pour un remboursement manuel (les remboursements Pi → utilisateur ne sont pas disponibles par défaut).
 - Surfaces : `APP_SURFACE=pi|backoffice|full` (voir docs/PI_NETWORK_EXIGENCES.md §7).
+
+## Phase 5 — Communication
+- `routes/messages.ts` : contacts autorisés calculés côté serveur (classes de l'année en cours), un message par destinataire, fil via `threadId`. Les journaux d'audit ne contiennent jamais le texte des messages.
+- `routes/gallery.ts` : fichiers hors dossier public, vérification du contenu (octets magiques), servis avec `nosniff` ; le public ne voit que `publicVisible` ET (sans enfant OU autorisation attestée).
+- `routes/exports.ts` : ExcelJS et PDFKit ; aucune donnée n'est exportée hors du périmètre (établissement, classe) de l'utilisateur.
+- Limite connue : la galerie ne relie pas chaque photo à des élèves précis ; l'attestation d'autorisation est globale pour le média (responsabilité de l'école).

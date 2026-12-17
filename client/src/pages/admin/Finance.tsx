@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Download, FilePlus2, Mail, Plus, Receipt, Send, Trash2 } from 'lucide-react';
+import { ExportLinks } from './Content';
 import { api, errMsg, fmtDate, fmtDay, fmtMoney } from '../../lib/api';
 import { useAsync } from '../../lib/useAsync';
 import { useAuth } from '../../lib/auth';
@@ -50,6 +51,7 @@ export function FinanceDashboard() {
   return (
     <>
       <Header title="Finances" sub="Vue d'ensemble de l'année : facturé, encaissé, reste à recouvrer." y={y} />
+      {y.yearId && <div className="mb-4"><ExportLinks items={[{ href: `finance.xlsx?schoolId=${schoolId}&schoolYearId=${y.yearId}`, label: 'Excel (factures et paiements)' }, { href: `finance.pdf?schoolId=${schoolId}&schoolYearId=${y.yearId}`, label: 'PDF (état des factures)' }]} /></div>}
       {schoolId && <PiSettings schoolId={schoolId} />}
       {err && <div className="mb-4"><Alert>{err}</Alert></div>}{msg && <div className="mb-4"><Alert kind="success">{msg}</Alert></div>}
       {y.none ? <Alert kind="info">Créez d'abord une année scolaire.</Alert> : <Loadable loading={s.loading || y.loading} error={s.error ?? y.error} retry={s.reload}>{d && <div className="space-y-6">

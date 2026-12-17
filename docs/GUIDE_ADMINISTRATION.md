@@ -54,3 +54,9 @@ Ne publiez jamais de nom ou de photo d'élève sans l'autorisation écrite de se
 4. Générer la clé API de **cette** application → variable `PI_API_KEY` du serveur (jamais dans Git ni dans le navigateur). `PI_NETWORK=testnet`.
 5. Ouvrir l'application dans le Pi Browser, se connecter, payer un petit montant ; vérifier le paiement sur https://blockexplorer.minepi.com/testnet/ et le reçu dans l'application.
 6. Point à confirmer en Testnet : le moment exact où `transaction_verified` devient vrai par rapport à `/complete` (non documenté).
+
+## Phase 5 — Messages, galerie, exports
+1. **Messages** : menu « Messages ». Choisir la classe, puis un élève (ses parents) ou toute la classe.
+2. **Annonce aux familles** : page « Actualités », carte « Annonce aux familles ».
+3. **Galerie** : menu « Galerie ». Cochez « Des enfants sont visibles » ; pour publier, confirmez l'autorisation écrite des parents. Sans cette confirmation, le média reste interne.
+4. **Exports** : boutons Excel/PDF sur les pages « Élèves » et « Finances ». Ces fichiers contiennent des données personnelles : ne pas les partager hors de l'école.
