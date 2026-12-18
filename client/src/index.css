@@ -36,3 +36,9 @@ body { @apply bg-slate-50 text-slate-800 antialiased; font-size: 16px; line-heig
 .dots { background-image: radial-gradient(rgb(255 255 255 / .12) 1.5px, transparent 1.5px); background-size: 22px 22px; }
 @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .floaty { animation: floaty 5s ease-in-out infinite; }
+
+/* Diaporama de l'accueil : fondu sur le bord gauche (sous le texte) et zoom lent sur la photo affichée */
+.fade-left { -webkit-mask-image: none; mask-image: none; }
+@media (min-width: 1024px) { .fade-left { -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 38%); mask-image: linear-gradient(to right, transparent 0%, #000 38%); } }
+@keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.07); } }
+.kenburns { animation: kenburns 9s ease-out both; }

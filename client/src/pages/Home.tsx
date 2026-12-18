@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Hammer, HeartHandshake, MapPinned, Smartphone, Wallet, GraduationCap } from 'lucide-react';
 import { Button } from '../components/ui';
+import HeroCarousel from '../components/HeroCarousel';
 import { LevelPhoto } from './public/Levels';
 import { AnnGrid } from './public/Life';
 import { ORDERS } from '../lib/vitrine';
@@ -14,33 +15,25 @@ export default function Home() {
   const pics = (media.data?.media ?? []).filter((m) => m.kind !== 'video').slice(0, 4);
   return (
     <>
-      <section className="hero-bg relative overflow-hidden text-white">
-        <div className="dots absolute inset-0 opacity-60" aria-hidden />
-        <div className="relative mx-auto max-w-6xl px-4 pt-10 md:pt-16">
-          <div className="grid items-center gap-8 md:grid-cols-[1.25fr_1fr]">
-            <div className="rise text-center md:text-left">
-              <p className="mx-auto inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-gold-400 ring-1 ring-white/15 md:mx-0">Inscriptions ouvertes · Rentrée de mi-septembre</p>
-              <h1 className="mt-4 text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">Apprendre, <span className="text-gold-400">grandir</span>, réussir<span className="text-gold-400">.</span></h1>
-              <p className="mx-auto mt-5 max-w-xl text-lg text-navy-100 md:mx-0">Le Complexe scolaire <b className="text-white">Enfants Bénis</b> accompagne vos enfants de la maternelle au secondaire, du technique au métier.</p>
-              <div className="mt-7 flex flex-wrap justify-center gap-3 md:justify-start">
-                <Link to="/admission"><Button variant="gold" className="shadow-lg shadow-black/20">Inscrire mon enfant</Button></Link>
-                <Link to="/enseignements"><Button variant="ghost">Découvrir les parcours</Button></Link>
-              </div>
+      <section className="hero-bg relative isolate overflow-hidden text-white">
+        <HeroCarousel />
+        <div className="absolute inset-0 bg-gradient-to-b from-navy-900/80 via-navy-900/55 to-navy-900/85 lg:bg-gradient-to-r lg:from-navy-900 lg:via-navy-900/65 lg:to-navy-900/10" aria-hidden />
+        <div className="relative mx-auto flex min-h-[640px] max-w-6xl items-center px-4 pb-16 pt-10 lg:min-h-[620px]">
+          <div className="rise max-w-xl text-center lg:text-left">
+            <img src="/brand/logo.webp" alt="" aria-hidden className="mx-auto mb-4 h-20 w-20 rounded-full bg-white shadow-xl ring-2 ring-gold-400 lg:mx-0" />
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-gold-400 ring-1 ring-white/20 backdrop-blur">Inscriptions ouvertes · Rentrée de mi-septembre</p>
+            <h1 className="mt-4 text-4xl font-extrabold leading-[1.08] drop-shadow sm:text-5xl lg:text-6xl">Apprendre, <span className="text-gold-400">grandir</span>, réussir<span className="text-gold-400">.</span></h1>
+            <p className="mt-5 text-lg text-navy-50">Le Complexe scolaire <b className="text-white">Enfants Bénis</b> accompagne vos enfants de la maternelle au secondaire, du technique au métier.</p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
+              <Link to="/admission"><Button variant="gold" className="shadow-lg shadow-black/30">Inscrire mon enfant</Button></Link>
+              <Link to="/enseignements"><Button variant="ghost">Découvrir les parcours</Button></Link>
             </div>
-            <div className="floaty mx-auto hidden w-64 md:block lg:w-72"><img src="/brand/logo.webp" alt="Logo ENFANTS BÉNIS Schools — Apprendre · Grandir · Réussir" className="w-full drop-shadow-[0_20px_40px_rgba(0,0,0,.45)]" /></div>
           </div>
-          <figure className="relative mt-10 overflow-hidden rounded-t-[2rem] shadow-2xl shadow-black/40 ring-1 ring-white/20 md:rounded-t-[2.5rem]">
-            <picture>
-              <source media="(max-width: 640px)" srcSet="/brand/hero-mobile.webp" />
-              <img src="/brand/hero.webp" alt="Élèves souriants du Complexe scolaire Enfants Bénis devant le bâtiment de l'école" className="aspect-[4/3] w-full object-cover object-top sm:aspect-[1254/487]" fetchPriority="high" />
-            </picture>
-            <img src="/brand/logo.webp" alt="" aria-hidden className="absolute left-4 top-4 h-16 w-16 rounded-full bg-white shadow-lg ring-2 ring-gold-400 md:hidden" />
-          </figure>
         </div>
       </section>
 
-      <section aria-label="L'école en bref" className="relative z-10 mx-auto max-w-6xl px-4">
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-b-3xl bg-slate-200 shadow-xl ring-1 ring-slate-200 md:grid-cols-4">
+      <section aria-label="L'école en bref" className="relative z-10 mx-auto -mt-10 max-w-6xl px-4">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-slate-200 shadow-xl ring-1 ring-slate-200 md:grid-cols-4">
           {[[`${n} site${n > 1 ? 's' : ''}`, `en activité${n > 1 ? '' : ''}, d'autres à venir`], ['Maternelle → Tle', 'général, technique, professionnel'], ['7 métiers', 'en formation professionnelle'], ['Sept. → Juin', "l'année scolaire officielle"]].map(([a, b]) => (
             <div key={a} className="bg-white p-4 text-center md:p-6"><p className="text-xl font-extrabold text-navy-800 md:text-2xl">{a}</p><p className="mt-0.5 text-sm text-slate-500">{b}</p></div>
           ))}

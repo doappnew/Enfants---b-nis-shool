@@ -27,6 +27,14 @@ export default function School() {
         </div>
       </Block>
 
+      <Block kicker="Au quotidien" title="Des enseignants proches de chaque enfant">
+        <div className="grid grid-cols-3 gap-3 md:gap-5">
+          {[['write', "Un accompagnement attentif à l'écrit"], ['wb', 'Apprendre au tableau, ensemble'], ['board', "Des enseignants qui donnent le goût d'apprendre"]].map(([k, c]) => (
+            <figure key={k} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"><img src={`/brand/daily-${k}.webp`} alt={c} loading="lazy" className="aspect-square w-full object-cover" /><figcaption className="p-3 text-xs font-semibold text-navy-800 md:text-sm">{c}</figcaption></figure>
+          ))}
+        </div>
+      </Block>
+
       <Block tint kicker="Fonctionnement" title="Jours, calendrier et horaires">
         <div className="grid gap-6 md:grid-cols-2">
           <Card><h3 className="flex items-center gap-2 font-bold text-navy-800"><CalendarDays className="h-5 w-5 text-gold-600" />Calendrier de l'année</h3>
