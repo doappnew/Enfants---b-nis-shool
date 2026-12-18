@@ -1,0 +1,42 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { eq } from 'drizzle-orm';
+import { db, schema } from '../src/db/index.js';
+import { config } from '../src/config.js';
+import { app, closeDb, login, makeSchool, makeUser, resetDb } from './helpers.js';
+import { startPiMock } from './piMock.js';
+
+const mock = startPiMock();
+let A: Awaited<ReturnType<typeof makeSchool>>;
+let admin: Awaited<ReturnType<typeof login>>;
+
+beforeAll(async () => {
+  await resetDb(); A = await makeSchool('PIO');
+  await makeUser('ADMINISTRATEUR', 'adm@pio.test', A.school.id); admin = await login('adm@pio.test');
+  config.pi.apiBase = await mock.ready; config.pi.apiKey = mock.apiKey; config.pi.network = 'testnet';
+  config.passwordLogin = false; // comportement par défaut en production
+});
+afterAll(async () => { config.passwordLogin = true; await mock.close(); await closeDb(); });
+
+describe('Connexion uniquement par Pi', () => {
+  it("e-mail + mot de passe, inscription et réinitialisation sont refusés", async () => {
+    for (const [path, body] of [['/api/auth/login', { email: 'adm@pio.test', password: 'Motdepasse123' }], ['/api/auth/register', { email: 'x@y.test', password: 'Motdepasse123', firstName: 'A', lastName: 'B' }], ['/api/auth/forgot-password', { email: 'adm@pio.test' }], ['/api/auth/reset-password', { token: 'x'.repeat(40), password: 'Motdepasse123' }]] as const) {
+      const r = await request(app).post(path).send(body); expect(r.status, path).toBe(404); expect(JSON.stringify(r.body)).toMatch(/EMAIL_AUTH_DISABLED/);
+    }
+  });
+  it("le personnel est créé avec son nom d'utilisateur Pi et se lie à sa première connexion Pi", async () => {
+    expect((await admin.post('/api/users').send({ firstName: 'Awa', lastName: 'Koné', role: 'SECRETAIRE', schoolId: A.school.id })).status).toBe(400);
+    const c = await admin.post('/api/users').send({ piUsername: 'Awa_Kone', firstName: 'Awa', lastName: 'Koné', role: 'SECRETAIRE', schoolId: A.school.id });
+    expect(c.status).toBe(201);
+    expect((await admin.post('/api/users').send({ piUsername: 'awa_kone', firstName: 'B', lastName: 'C', role: 'SECRETAIRE', schoolId: A.school.id })).status).toBe(409);
+    mock.addUser('tok-awa-0000000001', 'uid-awa', 'Awa_Kone');
+    const r = await request(app).post('/api/auth/pi').send({ accessToken: 'tok-awa-0000000001' });
+    expect(r.status).toBe(200); expect(r.body.user.role).toBe('SECRETAIRE'); expect(r.body.user.id).toBe(c.body.user.id);
+    const [u] = await db.select().from(schema.users).where(eq(schema.users.id, c.body.user.id)); expect(u.piUid).toBe('uid-awa'); expect(u.passwordHash).toBeNull();
+  });
+  it("un inconnu qui se connecte avec Pi devient seulement parent", async () => {
+    mock.addUser('tok-new-00000000002', 'uid-new', 'Inconnu1');
+    const r = await request(app).post('/api/auth/pi').send({ accessToken: 'tok-new-00000000002' });
+    expect(r.status).toBe(201); expect(r.body.user.role).toBe('PARENT');
+  });
+});

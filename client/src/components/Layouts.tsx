@@ -30,7 +30,7 @@ export function PublicLayout() {
             {me ? <><UserBell /><Link to={dest} className="hidden lg:block"><Button size="sm">{isStaff ? t('nav.admin') : t('nav.parentSpace')}</Button></Link></> : <>
               <Link to="/connexion" className="hidden font-semibold text-navy-800 sm:block">{t('nav.login')}</Link>
               <Link to="/connexion" className="rounded-full bg-navy-800 px-3 py-1.5 text-xs font-bold text-white sm:hidden">{t('nav.login')}</Link>
-              <Link to="/inscription" className="hidden sm:block"><Button variant="gold" size="sm">{t('nav.register')}</Button></Link></>}
+              </>}
           </div>
         </div>
       </header>

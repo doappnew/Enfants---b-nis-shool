@@ -16,7 +16,7 @@ import Shop from './pages/public/Shop';
 import { ParentLibrary } from './pages/parent/Shop';
 import { Discounts, GradesOverview, Moratoriums, Parents, ReportsHub, SettingsHub, Teachers } from './pages/admin/Directory';
 import { LibraryAdmin } from './pages/admin/Shop';
-import { CompleteProfile, Forgot, Login, Privacy, Register, Reset, Terms } from './pages/Auth';
+import { CompleteProfile, Login, Privacy, Terms } from './pages/Auth';
 import { ApplicationDetail, Applications, Children, NewApplication, ParentHome } from './pages/parent/Parent';
 import { AdminApplications, Audit, Classes, Dashboard, News, Notifications, Schools, Students, UsersPage, Years } from './pages/admin/Admin';
 import { TeacherCalendar, TeacherClass, TeacherHome } from './pages/teacher/Teacher';
@@ -76,9 +76,9 @@ const mount = () => createRoot(document.getElementById('root')!).render(
             <Route path="bibliotheque" element={<Shop />} />
             <Route path="contact" element={<Contact />} />
             <Route path="connexion" element={<Login />} />
-            <Route path="inscription" element={<Register />} />
-            <Route path="mot-de-passe-oublie" element={<Forgot />} />
-            <Route path="reinitialiser" element={<Reset />} />
+            <Route path="inscription" element={<Navigate to="/connexion" replace />} />
+            <Route path="mot-de-passe-oublie" element={<Navigate to="/connexion" replace />} />
+            <Route path="reinitialiser" element={<Navigate to="/connexion" replace />} />
             <Route path="confidentialite" element={<Privacy />} />
             <Route path="conditions" element={<Terms />} />
           </Route>

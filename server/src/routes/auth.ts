@@ -35,7 +35,7 @@ async function startSession(req: import('express').Request, res: import('express
 
 /** Connexion e-mail interdite sur l'application exposée à Pi (exigence Pi : authentification Pi uniquement). */
 const emailAuthAllowed = (_req: import('express').Request, _res: import('express').Response, next: import('express').NextFunction) =>
-  config.appSurface === 'pi' ? next(new HttpError(404, "Connexion par e-mail indisponible sur cette application : utilisez la connexion Pi.", 'EMAIL_AUTH_DISABLED')) : next();
+  config.appSurface === 'pi' || !config.passwordLogin ? next(new HttpError(404, "La connexion par e-mail a été supprimée : utilisez la connexion Pi.", 'EMAIL_AUTH_DISABLED')) : next();
 
 export function publicUser(u: typeof schema.users.$inferSelect) {
   return { id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, phone: u.phone, role: u.role, schoolId: u.schoolId, locale: u.locale };
@@ -163,6 +163,14 @@ authRouter.post('/pi', piAllowed, loginLimiter(30), ah(async (req, res) => {
   if (!pi.uid) throw new HttpError(502, 'Réponse inattendue de Pi.', 'PI_UNAVAILABLE');
   let [u] = await db.select().from(schema.users).where(eq(schema.users.piUid, pi.uid));
   let created = false;
+  if (!u && pi.username) {
+    // Compte du personnel créé à l'avance par l'administration : il est lié au nom d'utilisateur Pi, vérifié par Pi (GET /me), à la première connexion.
+    const [pre] = await db.select().from(schema.users).where(sql`lower(${schema.users.piUsername}) = ${pi.username.toLowerCase()} and ${schema.users.piUid} is null`);
+    if (pre) {
+      [u] = await db.update(schema.users).set({ piUid: pi.uid, piUsername: pi.username, updatedAt: new Date() }).where(eq(schema.users.id, pre.id)).returning();
+      await audit(req, 'auth.pi_bind', { userId: u.id, entity: 'user', entityId: u.id, schoolId: u.schoolId });
+    }
+  }
   if (!u) {
     // Premier passage : compte parent minimal (aucun e-mail, aucun téléphone, aucun mot de passe). Le nom d'état civil est demandé ensuite.
     try {

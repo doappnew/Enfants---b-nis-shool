@@ -95,7 +95,7 @@ export default function Home() {
           <img src="/brand/logo.webp" alt="" aria-hidden className="mx-auto mb-4 h-24 w-24 rounded-full bg-white p-0.5 shadow-lg ring-2 ring-gold-400" />
           <h2 className="text-2xl font-extrabold md:text-3xl">Rejoignez la famille Enfants Bénis</h2>
           <p className="mx-auto mt-2 max-w-xl text-navy-100">Créez votre compte, ajoutez vos enfants et déposez votre demande d'inscription en ligne.</p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3"><Link to="/inscription"><Button variant="gold">Créer mon compte</Button></Link><Link to="/contact"><Button variant="ghost"><MapPinned className="h-4 w-4" />Nous trouver</Button></Link></div>
+          <div className="mt-5 flex flex-wrap justify-center gap-3"><Link to="/connexion"><Button variant="gold">Se connecter avec Pi</Button></Link><Link to="/contact"><Button variant="ghost"><MapPinned className="h-4 w-4" />Nous trouver</Button></Link></div>
           <p className="mt-4 flex items-center justify-center gap-2 text-sm text-navy-200"><BadgeCheck className="h-4 w-4 text-gold-400" />Les données des enfants restent privées.</p>
         </div>
       </div></section>

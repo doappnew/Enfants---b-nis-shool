@@ -254,7 +254,7 @@ function SchoolForm({ school, onClose, onDone }: { school: FullSchool | null; on
 /* ───────── Utilisateurs (personnel) ───────── */
 export function UsersPage() {
   const { schoolId } = useSchool();
-  const us = useAsync(() => api<{ users: { id: string; email: string; firstName: string; lastName: string; role: string; active: boolean }[] }>(`/users?schoolId=${schoolId}`), [schoolId]);
+  const us = useAsync(() => api<{ users: { id: string; email: string | null; piUsername: string | null; firstName: string; lastName: string; role: string; active: boolean }[] }>(`/users?schoolId=${schoolId}`), [schoolId]);
   const [err, setErr] = useState(''); const [show, setShow] = useState(false);
   const create = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setErr(''); const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
@@ -267,9 +267,9 @@ export function UsersPage() {
       {err && <div className="mb-4"><Alert>{err}</Alert></div>}
       {show && <Card className="mb-5"><form onSubmit={create} className="grid gap-3 sm:grid-cols-3">
         <Field label="Prénom"><Input name="firstName" required /></Field><Field label="Nom"><Input name="lastName" required /></Field><Field label="Rôle"><Select name="role" required defaultValue="SECRETAIRE">{['DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'ENSEIGNANT'].map((r) => <option key={r} value={r}>{t(`role.${r}`)}</option>)}</Select></Field>
-        <Field label="E-mail"><Input name="email" type="email" required /></Field><Field label="Mot de passe provisoire" hint={t('auth.passwordHint')}><Input name="password" type="password" required minLength={8} autoComplete="new-password" /></Field><div className="flex items-end"><Button type="submit">{t('common.save')}</Button></div></form></Card>}
+        <Field label="Nom d'utilisateur Pi" hint="La personne se connectera avec ce compte Pi, une première fois dans le Pi Browser."><Input name="piUsername" required minLength={3} maxLength={40} pattern="[A-Za-z0-9_.\-]+" placeholder="ex. Simberfranc4" autoCapitalize="none" /></Field><div className="flex items-end"><Button type="submit">{t('common.save')}</Button></div></form></Card>}
       <Loadable loading={us.loading} error={us.error} retry={us.reload}>{!us.data?.users.length ? <Empty /> :
-        <Table head={['Nom', 'E-mail', 'Rôle', 'Actif', '']}>{us.data.users.map((u) => <tr key={u.id}><Td className="font-semibold">{u.lastName} {u.firstName}</Td><Td>{u.email}</Td><Td>{t(`role.${u.role}`)}</Td><Td>{u.active ? 'Oui' : 'Non'}</Td><Td><Button size="sm" variant="ghost" onClick={() => toggle(u.id, !u.active)}>{u.active ? 'Désactiver' : 'Réactiver'}</Button></Td></tr>)}</Table>}</Loadable>
+        <Table head={['Nom', 'Compte Pi', 'Rôle', 'Actif', '']}>{us.data.users.map((u) => <tr key={u.id}><Td className="font-semibold">{u.lastName} {u.firstName}</Td><Td>{u.piUsername ?? u.email ?? '—'}</Td><Td>{t(`role.${u.role}`)}</Td><Td>{u.active ? 'Oui' : 'Non'}</Td><Td><Button size="sm" variant="ghost" onClick={() => toggle(u.id, !u.active)}>{u.active ? 'Désactiver' : 'Réactiver'}</Button></Td></tr>)}</Table>}</Loadable>
     </>
   );
 }

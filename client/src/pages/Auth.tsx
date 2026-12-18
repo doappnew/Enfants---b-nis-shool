@@ -23,16 +23,9 @@ const home = (role: string) => (['PARENT', 'ELEVE'].includes(role) ? '/parent' :
 
 export function Login() {
   const { me, refresh } = useAuth(); const nav = useNavigate(); const cfg = usePublicConfig();
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [piBusy, setPiBusy] = useState(false);
+  const [err, setErr] = useState(''); const [piBusy, setPiBusy] = useState(false);
   if (me) return <Navigate to={home(me.user.role)} replace />;
   if (!cfg) return <Frame title={t('auth.loginTitle')}><p className="text-sm text-slate-500">Chargement…</p></Frame>;
-  const piOnly = cfg.surface === 'pi'; const piShown = cfg.surface !== 'backoffice'; const emailShown = cfg.surface !== 'pi';
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    const f = new FormData(e.currentTarget);
-    try { await api('/auth/login', { body: { email: f.get('email'), password: f.get('password') } }); await refresh(); nav('/'); }
-    catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
-  };
   const piLogin = async () => {
     setErr(''); setPiBusy(true);
     try { const accessToken = await piAuthenticate(cfg); await api('/auth/pi', { body: { accessToken } }); await refresh(); nav('/'); }
@@ -46,16 +39,9 @@ export function Login() {
     <Frame title={t('auth.loginTitle')}>
       <div className="space-y-4">
         {err && <Alert>{err}</Alert>}
-        {cfg.pi.network === 'testnet' && piShown && <Alert kind="info">Version d'essai (Testnet) : aucun vrai Pi n'est utilisé.</Alert>}
-        {piShown && <Button type="button" busy={piBusy} variant="gold" className="w-full" onClick={piLogin}>Se connecter avec Pi</Button>}
-        {piOnly && <p className="text-xs text-slate-500">Espace réservé aux parents. Ouvrez cette application dans le Pi Browser. Seuls votre identifiant Pi et le nom que vous indiquerez sont utilisés. En vous connectant, vous acceptez la <Link className="underline" to="/confidentialite">politique de confidentialité</Link> et les <Link className="underline" to="/conditions">conditions d'utilisation</Link>.</p>}
-        {piShown && emailShown && <p className="text-center text-xs uppercase tracking-wide text-slate-400">ou</p>}
-        {emailShown && <form onSubmit={submit} className="space-y-4">
-          <Field label={t('auth.email')}><Input name="email" type="email" autoComplete="email" required /></Field>
-          <Field label={t('auth.password')}><Input name="password" type="password" autoComplete="current-password" required /></Field>
-          <Button type="submit" busy={busy} className="w-full">{t('nav.login')}</Button>
-          <div className="flex justify-between text-sm"><Link className="text-navy-700 underline" to="/mot-de-passe-oublie">{t('auth.forgot')}</Link>{cfg.surface !== 'backoffice' && <Link className="font-semibold text-navy-700 underline" to="/inscription">{t('nav.register')}</Link>}</div>
-        </form>}
+        {cfg.pi.network === 'testnet' && <Alert kind="info">Version d'essai (Testnet) : aucun vrai Pi n'est utilisé.</Alert>}
+        <Button type="button" busy={piBusy} variant="gold" className="w-full" onClick={piLogin}>Se connecter avec Pi</Button>
+        <p className="text-xs text-slate-500">La connexion se fait uniquement avec votre compte Pi, dans le Pi Browser : parents, enseignants et administration. Seuls votre identifiant Pi et le nom que vous indiquerez sont utilisés. En vous connectant, vous acceptez la <Link className="underline" to="/confidentialite">politique de confidentialité</Link> et les <Link className="underline" to="/conditions">conditions d'utilisation</Link>.</p>
       </div>
     </Frame>
   );
@@ -79,70 +65,6 @@ export function CompleteProfile() {
         <Button type="submit" busy={busy} className="w-full">{t('common.save')}</Button>
         <button type="button" className="w-full text-center text-sm text-slate-500 underline" onClick={() => void logout()}>Me déconnecter</button>
       </form>
-    </Frame>
-  );
-}
-
-export function Register() {
-  const { me, refresh } = useAuth(); const nav = useNavigate(); const cfg = usePublicConfig();
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const justRegistered = useRef(false);
-  if (cfg && cfg.surface !== 'full') return <Navigate to="/connexion" replace />;
-  if (me && !justRegistered.current) return <Navigate to={home(me.user.role)} replace />;
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    try { await api('/auth/register', { body: { ...f, phone: f.phone || undefined } }); justRegistered.current = true; await refresh(); nav('/parent/enfants'); }
-    catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
-  };
-  return (
-    <Frame title={t('auth.registerTitle')}>
-      <form onSubmit={submit} className="space-y-4">
-        {err && <Alert>{err}</Alert>}
-        <div className="grid grid-cols-2 gap-3"><Field label={t('auth.firstName')}><Input name="firstName" required autoComplete="given-name" /></Field><Field label={t('auth.lastName')}><Input name="lastName" required autoComplete="family-name" /></Field></div>
-        <Field label={t('auth.email')}><Input name="email" type="email" required autoComplete="email" /></Field>
-        <Field label={t('auth.phone')}><Input name="phone" type="tel" autoComplete="tel" placeholder="+229 …" /></Field>
-        <Field label={t('auth.password')} hint={t('auth.passwordHint')}><Input name="password" type="password" required minLength={8} autoComplete="new-password" /></Field>
-        <Button type="submit" busy={busy} variant="gold" className="w-full">Créer mon compte</Button>
-        <p className="text-center text-sm text-slate-600">Déjà un compte ? <Link className="font-semibold text-navy-700 underline" to="/connexion">{t('nav.login')}</Link></p>
-        <p className="text-xs text-slate-500">En créant un compte, vous acceptez la <Link className="underline" to="/confidentialite">politique de confidentialité</Link>.</p>
-      </form>
-    </Frame>
-  );
-}
-
-export function Forgot() {
-  const [sent, setSent] = useState<string | null>(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    try { const r = await api<{ message: string; devToken?: string }>('/auth/forgot-password', { body: { email: new FormData(e.currentTarget).get('email') } }); setSent(r.message + (r.devToken ? ` [mode développement] /reinitialiser?token=${r.devToken}` : '')); }
-    catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
-  };
-  return (
-    <Frame title="Mot de passe oublié">
-      {sent ? <Alert kind="success">{sent}</Alert> : (
-        <form onSubmit={submit} className="space-y-4">{err && <Alert>{err}</Alert>}
-          <Field label={t('auth.email')}><Input name="email" type="email" required /></Field>
-          <Button type="submit" busy={busy} className="w-full">Envoyer le lien</Button></form>)}
-      <p className="mt-4 text-center text-sm"><Link className="underline" to="/connexion">{t('common.back')}</Link></p>
-    </Frame>
-  );
-}
-
-export function Reset() {
-  const [sp] = useSearchParams(); const nav = useNavigate();
-  const [err, setErr] = useState(''); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    try { await api('/auth/reset-password', { body: { token: sp.get('token'), password: new FormData(e.currentTarget).get('password') } }); setDone(true); setTimeout(() => nav('/connexion'), 1800); }
-    catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
-  };
-  return (
-    <Frame title="Nouveau mot de passe">
-      {done ? <Alert kind="success">Mot de passe modifié. Redirection vers la connexion…</Alert> : (
-        <form onSubmit={submit} className="space-y-4">{err && <Alert>{err}</Alert>}
-          <Field label="Nouveau mot de passe" hint={t('auth.passwordHint')}><Input name="password" type="password" required minLength={8} autoComplete="new-password" /></Field>
-          <Button type="submit" busy={busy} className="w-full">{t('common.save')}</Button></form>)}
     </Frame>
   );
 }

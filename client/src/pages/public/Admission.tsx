@@ -14,7 +14,7 @@ export default function Admission() {
   return (
     <>
       <PageHero image="/brand/slides/s2.webp" kicker="Admission" title="Inscrire votre enfant, pas à pas" text="Tout se fait depuis l'application : vous préparez quelques informations, vous déposez la demande, l'école vous répond.">
-        <div className="flex flex-wrap gap-3"><Link to="/inscription"><Button variant="gold">Commencer l'inscription</Button></Link><Link to="/connexion"><Button variant="ghost">J'ai déjà un compte</Button></Link></div>
+        <div className="flex flex-wrap gap-3"><Link to="/connexion"><Button variant="gold">Commencer avec mon compte Pi</Button></Link></div>
       </PageHero>
 
       <Block kicker="Le parcours" title="Cinq étapes">
@@ -53,7 +53,7 @@ export default function Admission() {
       <Block tint id="paiement" kicker="Paiement" title="Régler les frais, simplement">
         <div className="grid gap-6 md:grid-cols-[1.2fr_1fr]">
           <ul className="space-y-3">{PAYMENT_POINTS.map((x) => <li key={x} className="flex gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200"><Wallet className="mt-0.5 h-5 w-5 shrink-0 text-gold-600" /><span className="text-slate-700">{x}</span></li>)}</ul>
-          <div className="hero-bg self-start rounded-2xl p-6 text-white"><h3 className="text-xl font-extrabold">Prêt à commencer ?</h3><p className="mt-2 text-navy-100">Créez votre compte en une minute, ajoutez votre enfant et envoyez votre demande.</p><Link to="/inscription" className="mt-5 inline-block"><Button variant="gold">Créer mon compte</Button></Link></div>
+          <div className="hero-bg self-start rounded-2xl p-6 text-white"><h3 className="text-xl font-extrabold">Prêt à commencer ?</h3><p className="mt-2 text-navy-100">Connectez-vous avec votre compte Pi, ajoutez votre enfant et envoyez votre demande.</p><Link to="/connexion" className="mt-5 inline-block"><Button variant="gold">Se connecter avec Pi</Button></Link></div>
         </div>
       </Block>
 

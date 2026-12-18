@@ -72,7 +72,7 @@ export function LevelDetail() {
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><h3 className="flex items-center gap-2 font-bold text-navy-800"><Clock className="h-5 w-5 text-gold-600" />Horaires</h3><p className="mt-2 text-lg font-semibold text-slate-700">{o.hours}</p><p className="text-sm text-slate-500">Tous les jours ouvrables, de la mi-septembre à la fin juin.</p></div>
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><h3 className="flex items-center gap-2 font-bold text-navy-800"><Users className="h-5 w-5 text-gold-600" />Administration</h3><ul className="mt-2 space-y-1 text-slate-700">{o.admin.map((a) => <li key={a}>• {a}</li>)}</ul></div>
             <div className="hero-bg rounded-2xl p-5 text-white"><h3 className="font-bold">Inscrire votre enfant</h3><p className="mt-1 text-sm text-navy-100">Découvrez les informations à préparer, puis déposez votre demande en ligne.</p>
-              <div className="mt-4 flex flex-wrap gap-2"><Link to="/admission"><Button variant="gold" size="sm">Comment s'inscrire</Button></Link><Link to="/inscription"><Button variant="ghost" size="sm">Créer mon compte</Button></Link></div></div>
+              <div className="mt-4 flex flex-wrap gap-2"><Link to="/admission"><Button variant="gold" size="sm">Comment s'inscrire</Button></Link><Link to="/connexion"><Button variant="ghost" size="sm">Se connecter avec Pi</Button></Link></div></div>
           </aside>
         </div>
       </Block>

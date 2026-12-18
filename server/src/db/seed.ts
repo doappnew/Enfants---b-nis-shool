@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { db, pool, schema } from './index.js';
 import { PERMISSIONS } from '../lib/permissions.js';
 import { seedStructure } from './seedStructure.js';
@@ -20,12 +20,6 @@ export async function seed() {
     if (!pwd) throw new Error('Définissez SEED_ADMIN_PASSWORD pour créer le Super administrateur.');
     await db.insert(schema.users).values({ email, passwordHash: await bcrypt.hash(pwd, 12), firstName: 'Super', lastName: 'Administrateur', role: 'SUPER_ADMIN' });
     console.log(`Super administrateur créé : ${email} — changez le mot de passe dès la première connexion.`);
-  } else if (process.env.SEED_ADMIN_RESET === 'true') {
-    // Récupération : réaligne le mot de passe sur SEED_ADMIN_PASSWORD (saisi par le propriétaire dans l'hébergeur) et lève un éventuel blocage.
-    const pwd = process.env.SEED_ADMIN_PASSWORD;
-    if (!pwd) throw new Error('Définissez SEED_ADMIN_PASSWORD pour réinitialiser le mot de passe.');
-    await db.update(schema.users).set({ passwordHash: await bcrypt.hash(pwd, 12), failedLogins: 0, lockedUntil: null, active: true }).where(eq(schema.users.id, exists.id));
-    console.log(`Mot de passe du Super administrateur réinitialisé : ${email}. Retirez SEED_ADMIN_RESET après connexion.`);
   }
 }
 import { fileURLToPath } from 'node:url';
