@@ -12,7 +12,7 @@ let admin: Awaited<ReturnType<typeof login>>;
 
 beforeAll(async () => {
   await resetDb(); A = await makeSchool('PIO');
-  await makeUser('ADMINISTRATEUR', 'adm@pio.test', A.school.id); admin = await login('adm@pio.test');
+  await makeUser('DIRECTEUR', 'adm@pio.test', A.school.id); admin = await login('adm@pio.test');
   config.pi.apiBase = await mock.ready; config.pi.apiKey = mock.apiKey; config.pi.network = 'testnet';
   config.passwordLogin = false; // comportement par défaut en production
 });
@@ -62,5 +62,29 @@ describe('Rôles du personnel et finance', () => {
     const r = await cpt.get(`/api/finance/collections?schoolId=${A.school.id}&from=2023-01-01&to=2023-12-31`);
     expect(r.status).toBe(200); expect(r.body.total).toBe(0);
     expect((await cpt.get(`/api/finance/collections?schoolId=${A.school.id}&from=2024-01-01&to=2023-01-01`)).status).toBe(400);
+  });
+});
+
+describe('Fonctions et missions', () => {
+  it("chaque fonction n'accède qu'à ce qui la concerne ; la direction peut ajuster les missions", async () => {
+    const mk = async (role: 'CENSEUR' | 'SURVEILLANT' | 'DELEGUE_PARENTS', email: string) => { await makeUser(role, email, A.school.id); config.passwordLogin = true; const a = await login(email); config.passwordLogin = false; return a; };
+    const cen = await mk('CENSEUR', 'cen@pio.test'), sur = await mk('SURVEILLANT', 'sur@pio.test'), del = await mk('DELEGUE_PARENTS', 'del@pio.test');
+    // Censeur : peut ajouter un enseignant, pas un comptable ni voir les finances
+    expect((await cen.post('/api/users').send({ piUsername: 'Prof_Un', firstName: 'P', lastName: 'Un', role: 'ENSEIGNANT', title: 'Enseignant', schoolId: A.school.id })).status).toBe(201);
+    expect((await cen.post('/api/users').send({ piUsername: 'Compta_Trois', firstName: 'C', lastName: 'Trois', role: 'COMPTABLE', schoolId: A.school.id })).status).toBe(403);
+    expect((await cen.get(`/api/finance/fees?schoolId=${A.school.id}&schoolYearId=${A.year.id}`)).status).toBe(403);
+    expect((await cen.get(`/api/directory/teachers?schoolId=${A.school.id}`)).status).toBe(200);
+    // Surveillant : ni classes, ni finances, ni parents
+    expect((await sur.get(`/api/directory/parents?schoolId=${A.school.id}`)).status).toBe(403);
+    expect((await sur.get(`/api/finance/fees?schoolId=${A.school.id}&schoolYearId=${A.year.id}`)).status).toBe(403);
+    // Délégué des parents : la gestion des parents seulement
+    expect((await del.get(`/api/directory/parents?schoolId=${A.school.id}`)).status).toBe(200);
+    expect((await del.get(`/api/directory/teachers?schoolId=${A.school.id}`)).status).toBe(403);
+    // Missions : la direction ajoute « parents.read » au surveillant, qui l'obtient ; un censeur ne peut pas gérer les missions
+    const [su] = await db.select().from(schema.users).where(eq(schema.users.email, 'sur@pio.test'));
+    expect((await cen.put(`/api/users/${su.id}/permissions`).send({ overrides: [{ code: 'parents.read', granted: true }] })).status).toBe(403);
+    expect((await admin.put(`/api/users/${su.id}/permissions`).send({ overrides: [{ code: 'parents.read', granted: true }] })).status).toBe(200);
+    const g = await admin.get(`/api/users/${su.id}/permissions`); expect(g.body.defaults).toContain('attendance.write'); expect(g.body.overrides).toEqual([{ code: 'parents.read', granted: true }]);
+    expect((await sur.get(`/api/directory/parents?schoolId=${A.school.id}`)).status).toBe(200);
   });
 });

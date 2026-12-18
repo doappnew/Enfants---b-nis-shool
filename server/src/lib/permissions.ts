@@ -1,4 +1,4 @@
-export type Role = 'SUPER_ADMIN' | 'DIRECTEUR' | 'ADMINISTRATEUR' | 'COMPTABLE' | 'SECRETAIRE' | 'ENSEIGNANT' | 'PARENT' | 'ELEVE' | 'CENSEUR';
+export type Role = 'SUPER_ADMIN' | 'DIRECTEUR' | 'ADMINISTRATEUR' | 'COMPTABLE' | 'SECRETAIRE' | 'ENSEIGNANT' | 'PARENT' | 'ELEVE' | 'CENSEUR' | 'SURVEILLANT' | 'DELEGUE_PARENTS';
 
 export const PERMISSIONS: Record<string, string> = {
   'schools.manage': 'Créer et configurer les établissements',
@@ -21,6 +21,8 @@ export const PERMISSIONS: Record<string, string> = {
   'messages.send': 'Envoyer des messages',
   'permissions.manage': 'Attribuer des permissions particulières',
   'calendar.manage': 'Gérer le calendrier scolaire',
+  'teachers.manage': 'Ajouter et classer les enseignants et les matières',
+  'parents.read': "Gérer l'espace des parents",
   'observations.write': 'Rédiger des observations sur les élèves',
 };
 
@@ -29,16 +31,20 @@ const ALL = Object.keys(PERMISSIONS);
 export const ROLE_DEFAULTS: Record<Role, string[]> = {
   SUPER_ADMIN: ALL,
   DIRECTEUR: ALL.filter((p) => p !== 'schools.manage'),
-  ADMINISTRATEUR: ['users.manage', 'structure.manage', 'students.read', 'students.write', 'applications.review',
-    'content.manage', 'reports.read', 'messages.send', 'audit.read', 'grades.validate', 'calendar.manage',
-    'finance.read', 'discounts.grant', 'moratoriums.grant'],
+  ADMINISTRATEUR: ['structure.manage', 'students.read', 'students.write', 'applications.review', 'content.manage', 'reports.read', 'messages.send',
+    'grades.validate', 'calendar.manage', 'finance.read', 'discounts.grant', 'moratoriums.grant', 'teachers.manage', 'parents.read'],
   COMPTABLE: ['students.read', 'finance.read', 'finance.write', 'reports.read', 'messages.send', 'discounts.grant', 'moratoriums.grant'],
-  CENSEUR: ['students.read', 'grades.validate', 'calendar.manage', 'reports.read', 'messages.send', 'observations.write'],
-  SECRETAIRE: ['students.read', 'students.write', 'applications.review', 'content.manage', 'messages.send', 'calendar.manage'],
+  SECRETAIRE: ['students.read', 'students.write', 'applications.review', 'content.manage', 'messages.send', 'calendar.manage', 'parents.read'],
+  // Censeur : classes, matières, enseignants (ajout et classement), résultats. Rien d'autre.
+  CENSEUR: ['students.read', 'structure.manage', 'teachers.manage', 'grades.validate', 'calendar.manage', 'reports.read', 'messages.send', 'observations.write'],
+  // Surveillant : discipline, présences, observations.
+  SURVEILLANT: ['students.read', 'attendance.write', 'observations.write', 'messages.send'],
+  // Délégué des parents d'élèves : espace de gestion des parents uniquement.
+  DELEGUE_PARENTS: ['parents.read', 'messages.send'],
   ENSEIGNANT: ['grades.write', 'attendance.write', 'observations.write', 'messages.send'],
   PARENT: [],
   ELEVE: [],
 };
 
-export const STAFF_ROLES: Role[] = ['DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'CENSEUR', 'ENSEIGNANT'];
+export const STAFF_ROLES: Role[] = ['DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'CENSEUR', 'SURVEILLANT', 'DELEGUE_PARENTS', 'ENSEIGNANT'];
 export const isStaff = (r: Role) => r === 'SUPER_ADMIN' || STAFF_ROLES.includes(r);

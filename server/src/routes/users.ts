@@ -7,16 +7,16 @@ import { ah, badRequest, forbidden, notFound, parse, HttpError } from '../lib/er
 import { config } from '../config.js';
 import { audit } from '../lib/audit.js';
 import { assertSchool, requirePerm } from '../middleware/auth.js';
-import { PERMISSIONS, STAFF_ROLES } from '../lib/permissions.js';
+import { PERMISSIONS, ROLE_DEFAULTS, STAFF_ROLES } from '../lib/permissions.js';
 
 export const usersRouter = Router();
 const uuid = z.string().uuid();
 const pw = z.string().min(8).max(100).regex(/[A-Za-z]/).regex(/\d/);
-const staffRole = z.enum(['DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'CENSEUR', 'ENSEIGNANT']);
+const staffRole = z.enum(['DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'CENSEUR', 'SURVEILLANT', 'DELEGUE_PARENTS', 'ENSEIGNANT']);
 
 const safe = {
   id: schema.users.id, email: schema.users.email, firstName: schema.users.firstName, lastName: schema.users.lastName,
-  piUsername: schema.users.piUsername, phone: schema.users.phone, role: schema.users.role, schoolId: schema.users.schoolId, active: schema.users.active,
+  piUsername: schema.users.piUsername, title: schema.users.title, phone: schema.users.phone, role: schema.users.role, schoolId: schema.users.schoolId, active: schema.users.active,
 };
 
 usersRouter.get('/', requirePerm('users.manage'), ah(async (req, res) => {
@@ -29,12 +29,19 @@ usersRouter.get('/', requirePerm('users.manage'), ah(async (req, res) => {
   res.json({ users: await db.select(safe).from(schema.users).where(and(...conds)).orderBy(schema.users.lastName).limit(1000) });
 }));
 
-usersRouter.post('/', requirePerm('users.manage'), ah(async (req, res) => {
+/** Création d'un compte : « users.manage » pour tout le personnel ; « teachers.manage » (censeur) seulement pour les enseignants. */
+const canCreate = (req: import('express').Request, _res: import('express').Response, next: import('express').NextFunction) => {
+  const perms = req.user?.perms; if (!perms) return next(forbidden());
+  if (perms.has('users.manage')) return next();
+  if (perms.has('teachers.manage') && req.body?.role === 'ENSEIGNANT') return next();
+  next(forbidden());
+};
+usersRouter.post('/', canCreate, ah(async (req, res) => {
   const d = parse(z.object({
     piUsername: z.string().trim().regex(/^[A-Za-z0-9_.-]{3,40}$/, "Nom d'utilisateur Pi invalide.").optional(),
     email: z.string().trim().toLowerCase().email().optional(), password: pw.optional(), firstName: z.string().trim().min(1).max(80),
     lastName: z.string().trim().min(1).max(80), phone: z.string().trim().max(30).optional(),
-    role: staffRole, schoolId: uuid, speciality: z.string().trim().max(120).optional(),
+    role: staffRole, title: z.string().trim().max(80).optional(), schoolId: uuid, speciality: z.string().trim().max(120).optional(),
   }), req.body);
   assertSchool(req.user!, d.schoolId);
   // Un administrateur ne peut pas créer un compte plus puissant que le sien.
@@ -53,7 +60,7 @@ usersRouter.post('/', requirePerm('users.manage'), ah(async (req, res) => {
   const user = await db.transaction(async (tx) => {
     const [u] = await tx.insert(schema.users).values({
       piUsername: d.piUsername ?? null, email: config.passwordLogin ? d.email ?? null : null, passwordHash: config.passwordLogin && d.password ? await bcrypt.hash(d.password, 12) : null, firstName: d.firstName, lastName: d.lastName,
-      phone: d.phone, role: d.role, schoolId: d.schoolId,
+      phone: d.phone, role: d.role, title: d.title ?? null, schoolId: d.schoolId,
     }).returning();
     if (d.role === 'ENSEIGNANT') await tx.insert(schema.teachers).values({ userId: u.id, schoolId: d.schoolId, speciality: d.speciality });
     return u;
@@ -82,6 +89,14 @@ usersRouter.patch('/:id', requirePerm('users.manage'), ah(async (req, res) => {
 usersRouter.get('/permissions/catalog', requirePerm('permissions.manage'), (_req, res) => {
   res.json({ permissions: Object.entries(PERMISSIONS).map(([code, label]) => ({ code, label })) });
 });
+/** Droits actuels d'un compte : ceux de sa fonction + les missions ajoutées ou retirées par la direction. */
+usersRouter.get('/:id/permissions', requirePerm('permissions.manage'), ah(async (req, res) => {
+  const [cur] = await db.select().from(schema.users).where(eq(schema.users.id, req.params.id));
+  if (!cur) throw notFound();
+  assertSchool(req.user!, cur.schoolId);
+  const overrides = await db.select({ code: schema.userPermissions.permissionCode, granted: schema.userPermissions.granted }).from(schema.userPermissions).where(eq(schema.userPermissions.userId, cur.id));
+  res.json({ role: cur.role, defaults: ROLE_DEFAULTS[cur.role], overrides });
+}));
 usersRouter.put('/:id/permissions', requirePerm('permissions.manage'), ah(async (req, res) => {
   const [cur] = await db.select().from(schema.users).where(eq(schema.users.id, req.params.id));
   if (!cur) throw notFound();

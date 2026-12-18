@@ -12,7 +12,7 @@ const like = (s?: string) => `%${(s ?? '').replace(/[%_]/g, '')}%`;
 const ordFilter = (o?: string) => (o ? sql`and l."order" = ${o}` : sql``);
 
 /** Parents ayant au moins un enfant dans l'établissement, avec leurs enfants et le solde dû. */
-directoryRouter.get('/parents', requirePerm('students.read'), ah(async (req, res) => {
+directoryRouter.get('/parents', requirePerm('parents.read'), ah(async (req, res) => {
   const d = parse(q, req.query); assertSchool(req.user!, d.schoolId);
   const r = await db.execute(sql`
     select u.id, u.first_name as "firstName", u.last_name as "lastName", u.email, u.phone, u.pi_username as "piUsername", u.active,
@@ -25,7 +25,7 @@ directoryRouter.get('/parents', requirePerm('students.read'), ah(async (req, res
   res.json({ parents: r.rows });
 }));
 
-directoryRouter.get('/teachers', requirePerm('students.read'), ah(async (req, res) => {
+directoryRouter.get('/teachers', requirePerm('teachers.manage'), ah(async (req, res) => {
   const d = parse(q, req.query); assertSchool(req.user!, d.schoolId);
   const r = await db.execute(sql`
     select t.id, u.first_name as "firstName", u.last_name as "lastName", u.email, u.phone, u.active, t.speciality,

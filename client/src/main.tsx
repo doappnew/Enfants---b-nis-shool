@@ -57,7 +57,7 @@ const P = (perm: string, el: React.ReactNode) => <Perm perm={perm}>{el}</Perm>;
 
 function AdminIndex() {
   const { can } = useAuth();
-  return can('students.read') ? <Dashboard /> : <Navigate to="/admin/notifications" replace />;
+  return can('students.read') ? <Dashboard /> : <Navigate to={can('parents.read') ? '/admin/parents' : '/admin/notifications'} replace />;
 }
 
 const mount = () => createRoot(document.getElementById('root')!).render(
@@ -119,8 +119,8 @@ const mount = () => createRoot(document.getElementById('root')!).render(
             <Route path="etablissements" element={<Schools />} />
             <Route path="utilisateurs" element={P('users.manage', <UsersPage />)} />
             <Route path="actualites" element={P('content.manage', <><News /><Broadcast /></>)} />
-            <Route path="parents" element={P('students.read', <Parents />)} />
-            <Route path="enseignants" element={P('students.read', <Teachers />)} />
+            <Route path="parents" element={P('parents.read', <Parents />)} />
+            <Route path="enseignants" element={P('teachers.manage', <Teachers />)} />
             <Route path="remises" element={P('finance.read', <Discounts />)} />
             <Route path="moratoires" element={P('finance.read', <Moratoriums />)} />
             <Route path="notes" element={P('grades.validate', <GradesOverview />)} />

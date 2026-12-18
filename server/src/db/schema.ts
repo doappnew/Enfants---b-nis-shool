@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 
 /* ───────────── Enums ───────────── */
 export const roleEnum = pgEnum('role', [
-  'SUPER_ADMIN', 'DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'ENSEIGNANT', 'PARENT', 'ELEVE', 'CENSEUR',
+  'SUPER_ADMIN', 'DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'ENSEIGNANT', 'PARENT', 'ELEVE', 'CENSEUR', 'SURVEILLANT', 'DELEGUE_PARENTS',
 ]);
 export const educationOrderEnum = pgEnum('education_order', [
   'MATERNEL', 'PRIMAIRE', 'SECONDAIRE_GENERAL', 'TECHNIQUE_PROFESSIONNEL',
@@ -76,6 +76,7 @@ export const users = pgTable('users', {
   failedLogins: integer('failed_logins').notNull().default(0),
   lockedUntil: timestamp('locked_until', { withTimezone: true }),
   piUid: text('pi_uid'),
+  title: varchar('title', { length: 80 }), // fonction exacte (ex. « Censeur adjoint ») ; les droits viennent du rôle et des missions
   piUsername: text('pi_username'),
   locale: varchar('locale', { length: 5 }).notNull().default('fr'),
   createdAt: createdAt(),

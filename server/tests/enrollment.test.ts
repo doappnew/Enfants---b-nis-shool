@@ -13,8 +13,8 @@ beforeAll(async () => {
   clsB = await makeClass(B.school.id, B.year.id, 'CP', 'CP B');
   await makeUser('PARENT', 'p1@example.com', null);
   await makeUser('PARENT', 'p2@example.com', null);
-  await makeUser('ADMINISTRATEUR', 'adminA@example.com', A.school.id);
-  await makeUser('ADMINISTRATEUR', 'adminB@example.com', B.school.id);
+  await makeUser('DIRECTEUR', 'adminA@example.com', A.school.id);
+  await makeUser('DIRECTEUR', 'adminB@example.com', B.school.id);
   await makeUser('COMPTABLE', 'compta@example.com', A.school.id);
   await makeUser('ENSEIGNANT', 'prof@example.com', A.school.id);
   await makeUser('SUPER_ADMIN', 'root@example.com', null);
@@ -68,7 +68,8 @@ describe('permissions par rôle (vérifiées côté serveur)', () => {
     expect((await compta.get('/api/students')).status).toBe(200);
   });
   it('un administrateur ne peut pas créer d\'établissement ni attribuer des permissions', async () => {
-    const adm = await login('adminA@example.com');
+    await makeUser('ADMINISTRATEUR', 'adm2@example.com', A.school.id);
+    const adm = await login('adm2@example.com');
     expect((await adm.post('/api/schools').send({ code: 'NEW', name: 'Nouvelle' })).status).toBe(403);
     expect((await adm.put('/api/users/00000000-0000-0000-0000-000000000000/permissions').send({ overrides: [] })).status).toBe(403);
   });

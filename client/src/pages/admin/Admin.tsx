@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Download, Plus, Search } from 'lucide-react';
 import { ExportLinks } from './Content';
+import { FUNCTION_GROUPS, roleOfFunction } from '../../lib/functions';
 import { api, fmtMoney, errMsg, fmtDate } from '../../lib/api';
 import { useAsync } from '../../lib/useAsync';
 import { useAuth } from '../../lib/auth';
@@ -252,24 +253,54 @@ function SchoolForm({ school, onClose, onDone }: { school: FullSchool | null; on
 }
 
 /* ───────── Utilisateurs (personnel) ───────── */
+/** Missions : les droits de la fonction, que la direction peut compléter ou retirer pour une personne précise. */
+function Missions({ user, onClose }: { user: { id: string; firstName: string; lastName: string }; onClose: () => void }) {
+  const cat = useAsync(() => api<{ permissions: { code: string; label: string }[] }>('/users/permissions/catalog'));
+  const cur = useAsync(() => api<{ role: string; defaults: string[]; overrides: { code: string; granted: boolean }[] }>(`/users/${user.id}/permissions`), [user.id]);
+  const [checked, setChecked] = useState<Set<string> | null>(null); const [err, setErr] = useState(''); const [ok, setOk] = useState('');
+  const set = checked ?? (cur.data ? new Set([...cur.data.defaults.filter((c) => !cur.data!.overrides.some((o) => o.code === c && !o.granted)), ...cur.data.overrides.filter((o) => o.granted).map((o) => o.code)]) : new Set<string>());
+  const toggle = (c: string) => { const n = new Set(set); n.has(c) ? n.delete(c) : n.add(c); setChecked(n); };
+  const save = async () => {
+    if (!cur.data || !cat.data) return; setErr(''); setOk('');
+    const defs = new Set(cur.data.defaults); const overrides: { code: string; granted: boolean }[] = [];
+    for (const p of cat.data.permissions) { const on = set.has(p.code); if (on && !defs.has(p.code)) overrides.push({ code: p.code, granted: true }); if (!on && defs.has(p.code)) overrides.push({ code: p.code, granted: false }); }
+    try { await api(`/users/${user.id}/permissions`, { method: 'PUT', body: { overrides } }); setOk('Missions enregistrées.'); cur.reload(); setChecked(null); } catch (x) { setErr(errMsg(x)); }
+  };
+  return (
+    <Card className="mb-5">
+      <div className="mb-2 flex items-center justify-between gap-2"><h2 className="font-bold text-navy-800">Missions de {user.firstName} {user.lastName}</h2><Button size="sm" variant="ghost" onClick={onClose}>Fermer</Button></div>
+      <p className="mb-3 text-sm text-slate-600">Cochées au départ : les missions de sa fonction. Cochez pour en ajouter, décochez pour en retirer. Seules les personnes ayant ces droits peuvent en accorder.</p>
+      {err && <Alert>{err}</Alert>}{ok && <Alert kind="success">{ok}</Alert>}
+      <Loadable loading={cat.loading || cur.loading} error={cat.error ?? cur.error} retry={cur.reload}>
+        <div className="grid gap-1 sm:grid-cols-2">{cat.data?.permissions.filter((p) => p.code !== 'schools.manage').map((p) => <label key={p.code} className="flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50"><input type="checkbox" className="mt-1 h-4 w-4" checked={set.has(p.code)} onChange={() => toggle(p.code)} />{p.label}</label>)}</div>
+        <div className="mt-3"><Button onClick={save}>Enregistrer les missions</Button></div>
+      </Loadable>
+    </Card>
+  );
+}
+
 export function UsersPage() {
-  const { schoolId } = useSchool();
-  const us = useAsync(() => api<{ users: { id: string; email: string | null; piUsername: string | null; firstName: string; lastName: string; role: string; active: boolean }[] }>(`/users?schoolId=${schoolId}`), [schoolId]);
-  const [err, setErr] = useState(''); const [show, setShow] = useState(false);
+  const { schoolId } = useSchool(); const { can } = useAuth();
+  const us = useAsync(() => api<{ users: { id: string; email: string | null; piUsername: string | null; title: string | null; firstName: string; lastName: string; role: string; active: boolean }[] }>(`/users?schoolId=${schoolId}`), [schoolId]);
+  const [err, setErr] = useState(''); const [show, setShow] = useState(false); const [mission, setMission] = useState<string | null>(null);
   const create = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setErr(''); const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    try { await api('/users', { body: { ...f, schoolId } }); setShow(false); us.reload(); } catch (x) { setErr(errMsg(x)); }
+    const role = roleOfFunction(f.fn); if (!role) return setErr('Choisissez une fonction.');
+    try { await api('/users', { body: { firstName: f.firstName, lastName: f.lastName, piUsername: f.piUsername, role, title: f.fn, schoolId } }); setShow(false); us.reload(); } catch (x) { setErr(errMsg(x)); }
   };
   const toggle = async (id: string, active: boolean) => { try { await api(`/users/${id}`, { method: 'PATCH', body: { active } }); us.reload(); } catch (x) { setErr(errMsg(x)); } };
+  const who = us.data?.users.find((u) => u.id === mission);
   return (
     <>
-      <PageTitle title="Utilisateurs" sub="Personnel de l'établissement" action={<div className="flex items-center gap-3"><SchoolSelect /><Button onClick={() => setShow(!show)}><Plus className="h-4 w-4" />Nouveau compte</Button></div>} />
+      <PageTitle title="Utilisateurs" sub="Personnel de l'établissement : chacun n'accède qu'à sa fonction" action={<div className="flex items-center gap-3"><SchoolSelect /><Button onClick={() => setShow(!show)}><Plus className="h-4 w-4" />Nouveau compte</Button></div>} />
       {err && <div className="mb-4"><Alert>{err}</Alert></div>}
       {show && <Card className="mb-5"><form onSubmit={create} className="grid gap-3 sm:grid-cols-3">
-        <Field label="Prénom"><Input name="firstName" required /></Field><Field label="Nom"><Input name="lastName" required /></Field><Field label="Rôle"><Select name="role" required defaultValue="SECRETAIRE">{['DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'CENSEUR', 'ENSEIGNANT'].map((r) => <option key={r} value={r}>{t(`role.${r}`)}</option>)}</Select></Field>
+        <Field label="Prénom"><Input name="firstName" required /></Field><Field label="Nom"><Input name="lastName" required /></Field>
+        <Field label="Fonction"><Select name="fn" required defaultValue="">{<option value="" disabled>Choisir…</option>}{FUNCTION_GROUPS.map((g) => <optgroup key={g.group} label={g.group}>{g.items.map((i) => <option key={i} value={i}>{i}</option>)}</optgroup>)}</Select></Field>
         <Field label="Nom d'utilisateur Pi" hint="La personne se connectera avec ce compte Pi, une première fois dans le Pi Browser."><Input name="piUsername" required minLength={3} maxLength={40} pattern="[A-Za-z0-9_.\-]+" placeholder="ex. Simberfranc4" autoCapitalize="none" /></Field><div className="flex items-end"><Button type="submit">{t('common.save')}</Button></div></form></Card>}
+      {who && <Missions user={who} onClose={() => setMission(null)} />}
       <Loadable loading={us.loading} error={us.error} retry={us.reload}>{!us.data?.users.length ? <Empty /> :
-        <Table head={['Nom', 'Compte Pi', 'Rôle', 'Actif', '']}>{us.data.users.map((u) => <tr key={u.id}><Td className="font-semibold">{u.lastName} {u.firstName}</Td><Td>{u.piUsername ?? u.email ?? '—'}</Td><Td>{t(`role.${u.role}`)}</Td><Td>{u.active ? 'Oui' : 'Non'}</Td><Td><Button size="sm" variant="ghost" onClick={() => toggle(u.id, !u.active)}>{u.active ? 'Désactiver' : 'Réactiver'}</Button></Td></tr>)}</Table>}</Loadable>
+        <Table head={['Nom', 'Fonction', 'Compte Pi', 'Actif', '']}>{us.data.users.map((u) => <tr key={u.id}><Td className="font-semibold">{u.lastName} {u.firstName}</Td><Td>{u.title ?? t(`role.${u.role}`)}</Td><Td>{u.piUsername ?? u.email ?? '—'}</Td><Td>{u.active ? 'Oui' : 'Non'}</Td><Td><span className="flex flex-wrap gap-1">{can('permissions.manage') && <Button size="sm" variant="ghost" onClick={() => setMission(u.id)}>Missions</Button>}<Button size="sm" variant="ghost" onClick={() => toggle(u.id, !u.active)}>{u.active ? 'Désactiver' : 'Réactiver'}</Button></span></Td></tr>)}</Table>}</Loadable>
     </>
   );
 }
