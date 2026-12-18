@@ -36,7 +36,11 @@ export function Login() {
   const piLogin = async () => {
     setErr(''); setPiBusy(true);
     try { const accessToken = await piAuthenticate(cfg); await api('/auth/pi', { body: { accessToken } }); await refresh(); nav('/'); }
-    catch (x) { setErr(errMsg(x)); } finally { setPiBusy(false); }
+    catch (x) {
+      // Diagnostic (sans jeton) : aide à distinguer un refus du SDK Pi d'une erreur serveur.
+      const raw = x instanceof Error ? x.message : typeof x === 'object' ? JSON.stringify(x).slice(0, 160) : String(x);
+      setErr(`${errMsg(x)} [diag: ${location.origin} · sdk=${typeof window.Pi} · sandbox=${cfg.pi.sandbox} · ${raw.slice(0, 120)}]`);
+    } finally { setPiBusy(false); }
   };
   return (
     <Frame title={t('auth.loginTitle')}>

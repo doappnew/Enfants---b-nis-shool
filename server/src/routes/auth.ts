@@ -158,7 +158,8 @@ async function verifiedPiUser(accessToken: string) {
 /** Le serveur ne croit que Pi : l'identité vient de GET /me, jamais de ce que le navigateur affirme. */
 authRouter.post('/pi', piAllowed, loginLimiter(30), ah(async (req, res) => {
   const { accessToken } = parse(piToken, req.body);
-  const pi = await verifiedPiUser(accessToken);
+  console.log(`auth: /auth/pi reçu (origin=${req.headers.origin ?? '-'})`);
+  const pi = await verifiedPiUser(accessToken).catch((e) => { console.log(`auth: vérification Pi échouée (${(e as { status?: number }).status ?? '?'} ${(e as { code?: string }).code ?? ''})`); throw e; });
   if (!pi.uid) throw new HttpError(502, 'Réponse inattendue de Pi.', 'PI_UNAVAILABLE');
   let [u] = await db.select().from(schema.users).where(eq(schema.users.piUid, pi.uid));
   let created = false;
