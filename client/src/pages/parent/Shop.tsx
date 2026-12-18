@@ -4,15 +4,16 @@ import { Download, ShoppingBag } from 'lucide-react';
 import { api, errMsg, fmtMoney } from '../../lib/api';
 import { useAsync } from '../../lib/useAsync';
 import { Alert, Button, Card, Empty, Loadable, PageTitle, Select } from '../../components/ui';
-import { fmtSize, kindLabel, type ShopProduct } from '../../lib/shop';
+import { kindLabel, type ShopProduct } from '../../lib/shop';
+import { Book, Shelf } from '../../components/Library';
 
 type Item = ShopProduct & { state: 'AVAILABLE' | 'PENDING' | 'OWNED' };
 interface Kid { id: string; firstName: string; lastName: string; status: string }
 
 /** Boutique côté parent : documents du niveau de l'enfant, achat (facture payable en Pi) et bibliothèque. */
-export function ParentShop() {
+export function ParentLibrary() {
   const kids = useAsync(() => api<{ children: Kid[] }>('/students/mine'), []);
-  const active = kids.data?.children.filter((k) => k.status === 'ACTIF') ?? [];
+  const active = kids.data?.children ?? [];
   const [kid, setKid] = useState('');
   useEffect(() => { if (!kid && active[0]) setKid(active[0].id); }, [active, kid]);
   const cat = useAsync(() => (kid ? api<{ eligible: boolean; level: { name: string } | null; products: Item[] }>(`/shop/catalog?studentId=${kid}`) : Promise.resolve(null)), [kid]);
@@ -25,32 +26,23 @@ export function ParentShop() {
   };
   return (
     <>
-      <PageTitle title="Boutique d'accompagnement" sub="Cours et guides du niveau de votre enfant. Après l'achat, réglez la facture dans « Mes enfants » ; le document est ensuite téléchargeable ici." />
+      <PageTitle title="Bibliothèque" sub="Cours et guides du niveau de votre enfant. Achetez, réglez en Pi (phase de test), puis téléchargez." />
       {err && <div className="mb-4"><Alert>{err}</Alert></div>}
       {done && <div className="mb-4"><Alert kind="success">Commande enregistrée. <Link className="font-bold underline" to="/parent/enfants">Payer la facture</Link> pour débloquer le téléchargement.</Alert></div>}
       <Loadable loading={kids.loading} error={kids.error} retry={kids.reload}>
-        {!active.length ? <Empty>La boutique est disponible dès qu'un enfant est inscrit.</Empty> : <>
+        {!active.length ? <Empty>La bibliothèque est disponible dès qu'un enfant est ajouté.</Empty> : <>
           {active.length > 1 && <div className="mb-4 max-w-xs"><Select value={kid} onChange={(e) => { setKid(e.target.value); setDone(false); }} aria-label="Enfant">{active.map((k) => <option key={k.id} value={k.id}>{k.firstName} {k.lastName}</option>)}</Select></div>}
           <Loadable loading={cat.loading} error={cat.error} retry={cat.reload}>
-            {cat.data && (!cat.data.eligible ? <Empty>Cet enfant n'a pas d'inscription active pour l'année en cours.</Empty> :
+            {cat.data && (!cat.data.eligible ? <Empty>Commencez l'inscription de cet enfant pour accéder aux guides de son niveau.</Empty> :
               !cat.data.products.length ? <Empty>Aucun document pour {cat.data.level?.name} pour le moment.</Empty> :
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{cat.data.products.map((p) => (
-                <Card key={p.id}>
-                  <p className="text-xs font-bold uppercase tracking-wide text-gold-600">{kindLabel(p.kind)} · {p.levelName ?? 'Tous niveaux'}</p>
-                  <h3 className="mt-1 text-lg font-extrabold text-navy-800">{p.title}</h3>
-                  {p.description && <p className="mt-1 text-sm text-slate-600">{p.description}</p>}
-                  <p className="mt-2 text-xs text-slate-500">PDF · {fmtSize(p.sizeBytes)}</p>
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <p className="text-xl font-extrabold text-navy-800">{fmtMoney(p.price)}</p>
-                    {p.state === 'AVAILABLE' && <Button variant="gold" busy={busy === p.id} onClick={() => buy(p)}><ShoppingBag className="mr-1 h-4 w-4" />Acheter</Button>}
-                    {p.state === 'PENDING' && <Link to="/parent/enfants" className="inline-flex min-h-[44px] items-center rounded-xl bg-amber-100 px-3 text-sm font-bold text-amber-800">À payer</Link>}
-                    {p.state === 'OWNED' && <a className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white" href={`/api/shop/files/${p.id}?studentId=${kid}`}><Download className="h-4 w-4" />Télécharger</a>}
-                  </div>
-                </Card>))}</div>)}
+              <Shelf title={cat.data.level?.name ?? 'Niveau'}>{cat.data.products.map((p) => <Book key={p.id} p={p} action={<>
+                {p.state === 'AVAILABLE' && <Button variant="gold" className="w-full" busy={busy === p.id} onClick={() => buy(p)}><ShoppingBag className="mr-1 h-4 w-4" />Acheter</Button>}
+                {p.state === 'PENDING' && <Link to="/parent/enfants" className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-amber-100 text-sm font-bold text-amber-800">À payer en Pi</Link>}
+                {p.state === 'OWNED' && <a className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl bg-emerald-600 text-sm font-bold text-white" href={`/api/shop/files/${p.id}?studentId=${kid}`}><Download className="h-4 w-4" />Télécharger</a>}</>} />)}</Shelf>)}
           </Loadable>
         </>}
       </Loadable>
-      <h2 className="mb-3 mt-8 text-xl font-extrabold text-navy-800">Ma bibliothèque</h2>
+      <h2 className="mb-3 mt-8 text-xl font-extrabold text-navy-800">Mes documents</h2>
       <Loadable loading={lib.loading} error={lib.error} retry={lib.reload}>
         {!lib.data?.items.length ? <Empty>Vos documents payés apparaîtront ici.</Empty> :
           <ul className="divide-y divide-slate-100 rounded-2xl bg-white ring-1 ring-slate-200">{lib.data.items.map((i) => (

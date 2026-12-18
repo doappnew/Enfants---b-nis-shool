@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { db, schema } from '../db/index.js';
 import { ah, badRequest, conflict, forbidden, notFound, parse, pgCode } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
 import { assertSchool, canAccessSchool, requirePerm } from '../middleware/auth.js';
 import { assertParentOfStudent, parentOf } from './students.js';
 import { nextMatricule } from '../lib/structure.js';
+import { ensureAccount, nextNumber, post } from '../lib/finance.js';
 
 export const applicationsRouter = Router();
 const uuid = z.string().uuid();
@@ -101,6 +102,32 @@ applicationsRouter.patch('/mine/:id', ah(async (req, res) => {
   await validateTarget({ schoolId: d.schoolId ?? a.schoolId, schoolYearId: d.schoolYearId ?? a.schoolYearId, levelId: d.levelId ?? a.levelId, requestedClassId: d.requestedClassId === undefined ? a.requestedClassId : d.requestedClassId });
   const [u] = await db.update(schema.applications).set({ ...d, updatedAt: new Date() }).where(eq(schema.applications.id, a.id)).returning();
   res.json({ application: u });
+}));
+
+/** Frais d'inscription : crée (une seule fois) la facture du dossier, payable en Pi comme toute facture. Montant = tarif « Inscription » du niveau, sinon 1 (test). */
+applicationsRouter.post('/mine/:id/fee-invoice', ah(async (req, res) => {
+  const a = await ownApplication(req.user!.id, req.params.id, req.user);
+  if (a.status === 'REFUSE') throw forbidden('Cette demande a été refusée.');
+  const { rel } = await assertParentOfStudent(req.user!, a.studentId);
+  if (!rel.canPay) throw forbidden("Vous n'êtes pas autorisé à payer pour cet enfant.");
+  const out = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'appfee:' + a.id}))`);
+    const acc = await ensureAccount(tx, a.studentId, a.schoolId);
+    const [ex] = await tx.select().from(schema.invoices).where(and(eq(schema.invoices.accountId, acc.id), eq(schema.invoices.schoolYearId, a.schoolYearId), eq(schema.invoices.source, 'DOSSIER'), ne(schema.invoices.status, 'ANNULEE')));
+    if (ex) return { invoiceId: ex.id, created: false };
+    const [fee] = await tx.select().from(schema.fees).where(and(eq(schema.fees.schoolId, a.schoolId), eq(schema.fees.schoolYearId, a.schoolYearId), eq(schema.fees.kind, 'INSCRIPTION'), eq(schema.fees.active, true), or(eq(schema.fees.levelId, a.levelId), isNull(schema.fees.levelId)))).orderBy(sql`${schema.fees.levelId} nulls last`).limit(1);
+    const amount = fee?.amount ?? 1;
+    const [school] = await tx.select().from(schema.schools).where(eq(schema.schools.id, a.schoolId));
+    const [year] = await tx.select().from(schema.schoolYears).where(eq(schema.schoolYears.id, a.schoolYearId));
+    const [inv] = await tx.insert(schema.invoices).values({ accountId: acc.id, schoolId: a.schoolId, schoolYearId: a.schoolYearId, source: 'DOSSIER', createdBy: req.user!.id, notes: "Frais d'inscription (dossier)" }).returning();
+    await tx.insert(schema.invoiceItems).values({ invoiceId: inv.id, label: fee?.label ?? "Frais d'inscription (test)", kind: 'INSCRIPTION', amount });
+    const number = await nextNumber(tx, `invoice:${a.schoolId}:${a.schoolYearId}`, `FA-${school.code}-${year.label}`);
+    await tx.update(schema.invoices).set({ number, status: 'EMISE', total: amount, issuedAt: new Date(), issuedBy: req.user!.id }).where(eq(schema.invoices.id, inv.id));
+    await post(tx, { accountId: acc.id, invoiceId: inv.id, kind: 'DEBIT', amount, externalId: `invoice:${inv.id}`, userId: req.user!.id, metadata: { number, application: a.id } });
+    return { invoiceId: inv.id, created: true };
+  });
+  if (out.created) await audit(req, 'application.fee_invoice', { entity: 'invoice', entityId: out.invoiceId, schoolId: a.schoolId });
+  res.status(out.created ? 201 : 200).json(out);
 }));
 
 applicationsRouter.post('/mine/:id/submit', ah(async (req, res) => {

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { seedLibrary } from '../src/db/seedLibrary.js';
 import { closeDb, login, makeClass, makeEnrolledStudent, makeSchool, makeUser, resetDb } from './helpers.js';
 
 type Agent = Awaited<ReturnType<typeof login>>;
@@ -70,5 +71,27 @@ describe('boutique pédagogique', () => {
     expect((await adm.delete(`/api/shop/admin/products/${ciId}`)).body).toMatchObject({ deleted: true });
     const pa = await adm.patch(`/api/shop/admin/products/${cm2Id}`).send({ price: 15, active: true }); expect(pa.status).toBe(200);
     expect((await adm.get(`/api/shop/admin/products`)).body.products[0]).toMatchObject({ price: 15, paid: 1 });
+  });
+});
+
+describe('frais d\'inscription et guides d\'exemple', () => {
+  it('un enfant en cours d\'inscription obtient la facture du dossier (idempotente) et peut acheter un guide d\'exemple', async () => {
+    const lines = await seedLibrary(); expect(lines[0]).toMatch(/ajouté/); expect((await seedLibrary())[0]).toMatch(/0 guide/);
+    await makeUser('PARENT', 'p3@example.com', null); const p3 = await login('p3@example.com');
+    const kid = await p3.post('/api/students/mine').send({ firstName: 'Zoé', lastName: 'Test', birthDate: '2018-03-03', gender: 'F' }); expect(kid.status, JSON.stringify(kid.body)).toBe(201);
+    const { db, schema } = await import('../src/db/index.js'); const { eq, and } = await import('drizzle-orm');
+    const [lvl] = await db.select().from(schema.levels).where(and(eq(schema.levels.schoolId, A.school.id), eq(schema.levels.code, 'CP')));
+    const app = await p3.post('/api/applications/mine').send({ studentId: kid.body.child.id, schoolId: A.school.id, schoolYearId: A.year.id, levelId: lvl.id });
+    expect(app.status, JSON.stringify(app.body)).toBe(201);
+    const f = await p3.post(`/api/applications/mine/${app.body.application.id}/fee-invoice`); expect(f.status).toBe(201);
+    expect((await p3.post(`/api/applications/mine/${app.body.application.id}/fee-invoice`)).body.invoiceId).toBe(f.body.invoiceId);
+    expect((await p2.post(`/api/applications/mine/${app.body.application.id}/fee-invoice`)).status).toBe(404);
+    const fin = await p3.get(`/api/family/children/${kid.body.child.id}/finance`); expect(fin.body.invoices[0].items[0].amount).toBe(1);
+    const cat = await p3.get(`/api/shop/catalog?studentId=${kid.body.child.id}`);
+    const g = cat.body.products.find((p: { title: string }) => /CP/.test(p.title)); expect(g).toBeTruthy();
+    const o = await p3.post('/api/shop/orders').send({ productId: g.id, studentId: kid.body.child.id }); expect(o.status).toBe(201);
+    expect((await cpt.post(`/api/finance/invoices/${o.body.invoiceId}/payments`).send({ amount: g.price, method: 'ESPECES' })).status).toBe(201);
+    const dl = await p3.get(`/api/shop/files/${g.id}?studentId=${kid.body.child.id}`); expect(dl.status).toBe(200);
+    expect(dl.body.subarray?.(0, 5).toString() ?? String(dl.text).slice(0, 5)).toMatch(/%PDF/);
   });
 });

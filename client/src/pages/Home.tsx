@@ -18,15 +18,14 @@ export default function Home() {
       <section className="hero-bg relative isolate overflow-hidden text-white">
         <HeroCarousel />
         <div className="absolute inset-0 bg-gradient-to-b from-navy-900/80 via-navy-900/55 to-navy-900/85 lg:bg-gradient-to-r lg:from-navy-900 lg:via-navy-900/65 lg:to-navy-900/10" aria-hidden />
-        <div className="relative mx-auto flex min-h-[640px] max-w-6xl items-center px-4 pb-16 pt-10 lg:min-h-[620px]">
+        <div className="relative mx-auto flex min-h-[480px] max-w-6xl items-end px-4 pb-16 pt-8 sm:min-h-[520px] lg:min-h-[560px] lg:items-center">
           <div className="rise max-w-xl text-center lg:text-left">
-            <img src="/brand/logo.webp" alt="" aria-hidden className="mx-auto mb-4 h-20 w-20 rounded-full bg-white shadow-xl ring-2 ring-gold-400 lg:mx-0" />
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-gold-400 ring-1 ring-white/20 backdrop-blur">Inscriptions ouvertes · Rentrée de mi-septembre</p>
-            <h1 className="mt-4 text-4xl font-extrabold leading-[1.08] drop-shadow sm:text-5xl lg:text-6xl">Apprendre, <span className="text-gold-400">grandir</span>, réussir<span className="text-gold-400">.</span></h1>
-            <p className="mt-5 text-lg text-navy-50">Le Complexe scolaire <b className="text-white">Enfants Bénis</b> accompagne vos enfants de la maternelle au secondaire, du technique au métier.</p>
-            <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
-              <Link to="/admission"><Button variant="gold" className="shadow-lg shadow-black/30">Inscrire mon enfant</Button></Link>
-              <Link to="/enseignements"><Button variant="ghost">Découvrir les parcours</Button></Link>
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-gold-400 ring-1 ring-white/20 backdrop-blur sm:text-xs">Inscriptions ouvertes · Rentrée mi-septembre</p>
+            <h1 className="mt-3 text-[1.75rem] font-extrabold leading-tight drop-shadow-lg sm:text-4xl lg:text-5xl">Apprendre, <span className="text-gold-400">grandir</span>, réussir<span className="text-gold-400">.</span></h1>
+            <p className="mt-2 text-sm text-navy-50 drop-shadow sm:text-base">Le Complexe scolaire <b className="text-white">Enfants Bénis</b> accompagne vos enfants de la maternelle au secondaire, du technique au métier.</p>
+            <div className="mt-4 flex items-center justify-center gap-2 lg:justify-start">
+              <Link to="/admission" className="flex-1 lg:flex-none"><Button variant="gold" size="sm" className="w-full whitespace-nowrap shadow-lg shadow-black/30">Inscrire mon enfant</Button></Link>
+              <Link to="/enseignements" className="flex-1 lg:flex-none"><Button variant="ghost" size="sm" className="w-full whitespace-nowrap">Découvrir les parcours</Button></Link>
             </div>
           </div>
         </div>

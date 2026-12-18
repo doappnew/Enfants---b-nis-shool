@@ -8,7 +8,7 @@ import { fmtSize, kindLabel, SHOP_KINDS, type ShopProduct } from '../../lib/shop
 
 type Row = ShopProduct & { active: boolean; fileName: string; paid: number; pending: number; schoolId: string | null };
 /** Boutique (administration) : ajout de cours et guides PDF par niveau, prix, masquage, remplacement du fichier. */
-export function ShopAdmin() {
+export function LibraryAdmin() {
   const { schoolId } = useSchool();
   const list = useAsync(() => api<{ products: Row[]; levels: { code: string; name: string }[]; networkWide: boolean }>('/shop/admin/products'), []);
   const [err, setErr] = useState(''); const [ok, setOk] = useState(''); const [busy, setBusy] = useState(false);
@@ -23,7 +23,7 @@ export function ShopAdmin() {
   const del = (p: Row) => { if (confirm(p.paid + p.pending ? 'Ce document a déjà été commandé : il sera masqué (les acheteurs le conservent).' : 'Supprimer définitivement ce document ?')) run(() => api(`/shop/admin/products/${p.id}`, { method: 'DELETE' }), 'Document retiré.'); };
   return (
     <>
-      <PageTitle title="Boutique d'accompagnement" sub="Ajoutez à tout moment des cours et guides (PDF) par niveau. Les parents les achètent et les paient en Pi comme une facture ordinaire." action={<SchoolSelect />} />
+      <PageTitle title="Bibliothèque" sub="Ajoutez à tout moment des cours et guides (PDF) par niveau. Les parents les achètent et les paient en Pi comme une facture ordinaire." action={<SchoolSelect />} />
       {err && <div className="mb-4"><Alert>{err}</Alert></div>}{ok && <div className="mb-4"><Alert kind="success">{ok}</Alert></div>}
       <Card className="mb-5"><form onSubmit={add} className="space-y-3">
         <Field label="Fichier PDF (25 Mo maximum)"><Input name="file" type="file" required accept="application/pdf" /></Field>

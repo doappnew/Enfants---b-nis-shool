@@ -171,6 +171,20 @@ export function Applications() {
 
 const DOC_KINDS: [string, string][] = [['acte_naissance', 'Acte de naissance'], ['bulletin_precedent', 'Dernier bulletin'], ['photo_identite', "Photo d'identité"], ['carnet_vaccination', 'Carnet de vaccination'], ['autre', 'Autre document']];
 
+/** Frais d'inscription : le parent voit l'option de paiement (Pi) dès qu'il inscrit un enfant. */
+function RegistrationFee({ studentId, appId }: { studentId: string; appId: string }) {
+  const [shown, setShown] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const open = async () => { setErr(''); setBusy(true); try { await api(`/applications/mine/${appId}/fee-invoice`, { method: 'POST' }); setShown(true); } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); } };
+  return (
+    <Card>
+      <h3 className="mb-1 font-bold text-navy-800">Frais d'inscription</h3>
+      <p className="mb-3 text-sm text-slate-600">Réglez les frais d'inscription de votre enfant en Pi Network (phase de test : montants indicatifs, aucun argent réel). Le paiement se fait depuis le Pi Browser.</p>
+      {err && <div className="mb-3"><Alert>{err}</Alert></div>}
+      {!shown ? <Button variant="gold" busy={busy} onClick={open}>Payer les frais d'inscription</Button> : <ChildFinance childId={studentId} />}
+    </Card>
+  );
+}
+
 export function ApplicationDetail() {
   const { id } = useParams();
   const apps = useAsync(() => api<{ applications: App[] }>('/applications/mine'), [id]);
@@ -205,6 +219,7 @@ export function ApplicationDetail() {
               <Field label="Fichier (PDF, JPG, PNG — 5 Mo max)"><Input name="file" type="file" accept="application/pdf,image/jpeg,image/png" /></Field>
               <Button type="submit" variant="ghost" busy={busy}><Upload className="h-4 w-4" />Ajouter</Button></form>}
           </Card>
+          <RegistrationFee studentId={a.studentId} appId={a.id} />
           {editable ? <Button variant="success" busy={busy} onClick={submit}><CheckCircle2 className="h-4 w-4" />Envoyer mon dossier à l'école</Button>
             : <Alert kind="info"><Clock className="mr-1 inline h-4 w-4" />{a.status === 'FINALISEE' ? "L'inscription est finalisée." : 'Votre dossier est entre les mains de l\'école. Vous serez notifié à chaque étape.'}</Alert>}
         </div>}

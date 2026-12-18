@@ -23,7 +23,7 @@ export default function HeroCarousel() {
           loading={k === 0 ? 'eager' : 'lazy'} fetchPriority={k === 0 ? 'high' : 'auto'}
           className={`fade-left absolute inset-0 h-full w-full object-cover transition-opacity duration-[1600ms] ease-in-out lg:left-auto lg:right-0 lg:w-[68%] ${k === i ? 'kenburns opacity-100' : 'opacity-0'}`} />
       ))}
-      <div className="absolute inset-x-0 bottom-16 flex justify-center gap-2 lg:justify-end lg:pr-10">
+      <div className="absolute inset-x-0 bottom-5 flex justify-center gap-2 lg:justify-end lg:pr-10">
         {SLIDES.map((s, k) => <button key={s.src} onClick={() => setI(k)} aria-label={`Photo ${k + 1}`} aria-current={k === i} className={`h-2 rounded-full transition-all ${k === i ? 'w-8 bg-gold-400' : 'w-2 bg-white/50 hover:bg-white/80'}`} />)}
       </div>
     </div>
