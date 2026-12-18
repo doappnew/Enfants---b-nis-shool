@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -26,6 +28,8 @@ import { piRouter } from './routes/pi.js';
 import { messagesRouter } from './routes/messages.js';
 import { exportsRouter } from './routes/exports.js';
 import { galleryRouter, publicGalleryRouter } from './routes/gallery.js';
+import { publicShopRouter, shopRouter } from './routes/shop.js';
+import { directoryRouter } from './routes/directory.js';
 import { adminRouter, contentRouter, notificationsRouter } from './routes/admin.js';
 
 export function createApp() {
@@ -33,7 +37,15 @@ export function createApp() {
   const app = express();
   app.set('trust proxy', config.isProd ? 1 : false);
   app.disable('x-powered-by');
-  app.use(helmet());
+  // CSP et en-têtes cross-origin désactivés pour le diagnostic de la connexion Pi.
+  // À rétablir avec une CSP validée dans le Pi Browser avant l'ouverture au public.
+  app.use(helmet({
+    contentSecurityPolicy: false,
+    frameguard: false,
+    crossOriginEmbedderPolicy: false,
+    crossOriginOpenerPolicy: false,
+    crossOriginResourcePolicy: false,
+  }));
   app.use(cors({ origin: config.clientOrigins, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
@@ -46,6 +58,7 @@ export function createApp() {
   app.get('/validation-key.txt', (_req, res) => (config.pi.validationKey ? res.type('text/plain').send(config.pi.validationKey) : res.status(404).end()));
   app.use('/api/auth', authRouter);
   app.use('/api/public/gallery', publicGalleryRouter);
+  app.use('/api/public/shop', publicShopRouter);
   app.use('/api/public', publicRouter);
 
   // Tout ce qui suit exige une session valide ; les permissions sont vérifiées route par route.
@@ -59,6 +72,8 @@ export function createApp() {
   app.use('/api/admin', adminRouter);
   app.use('/api/notifications', notificationsRouter);
   app.use('/api/content/media', galleryRouter);
+  app.use('/api/shop', shopRouter);
+  app.use('/api/directory', directoryRouter);
   app.use('/api/content', contentRouter);
   app.use('/api/pedagogy', pedagogyRouter);
   app.use('/api/teaching', teachingRouter);
@@ -71,5 +86,11 @@ export function createApp() {
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Route introuvable.' }));
   app.use(errorHandler);
+  // Site (client) servi par le même service : un seul déploiement par surface.
+  const dist = path.resolve(process.cwd(), '../client/dist');
+  if (fs.existsSync(path.join(dist, 'index.html'))) {
+    app.use(express.static(dist, { index: false, maxAge: '1h', setHeaders: (res, f) => { if (f.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); } }));
+    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+  }
   return app;
 }

@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { db, pool, schema } from './index.js';
 import { PERMISSIONS } from '../lib/permissions.js';
 import { seedStructure } from './seedStructure.js';
+import { seedLibrary } from './seedLibrary.js';
 
 /** Idempotent : peut être relancé sans créer de doublons. Ne crée AUCUNE donnée fictive d'élève ou de parent. */
 export async function seed() {
@@ -10,6 +11,7 @@ export async function seed() {
 
   // Écoles, niveaux, classes et tarifs de test : voir seedStructure.ts (modifiables ensuite par l'administrateur).
   for (const line of await seedStructure()) console.log(line);
+  for (const line of await seedLibrary()) console.log(line);
 
   const email = (process.env.SEED_ADMIN_EMAIL ?? 'admin@enfantsbenis.example').toLowerCase();
   const [exists] = await db.select({ id: schema.users.id }).from(schema.users).where(sql`lower(${schema.users.email}) = ${email}`);

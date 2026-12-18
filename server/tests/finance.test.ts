@@ -159,7 +159,7 @@ describe('paiements', () => {
 describe('remises, échéancier, moratoires', () => {
   it('remises : permission dédiée, plafonnées au reste à payer, révocables par écriture corrective', async () => {
     const d = (a: Agent, b: object) => a.post(`/api/finance/invoices/${invAna}/discounts`).send(b);
-    expect((await d(cpt, { type: 'POURCENTAGE', value: 10, reason: 'Fratrie' })).status).toBe(403);
+    expect((await d(teach, { type: 'POURCENTAGE', value: 10, reason: 'Fratrie' })).status).toBe(403);
     expect((await d(dir, { type: 'POURCENTAGE', value: 101, reason: 'Trop grand' })).status).toBe(400);
     expect((await d(dir, { type: 'MONTANT', value: 60000, reason: 'Dépasse le reste' })).status).toBe(400);
     expect((await d(dir, { type: 'POURCENTAGE', value: 10, reason: '' })).status).toBe(400);
@@ -183,7 +183,7 @@ describe('remises, échéancier, moratoires', () => {
     let det = (await cpt.get(`/api/finance/invoices/${id}`)).body;
     expect(det.invoice.overdue).toBe(30000);
     // moratoire sans échéancier
-    expect((await cpt.post(`/api/finance/invoices/${id}/moratoriums`).send({ newDueDate: '2999-01-01', reason: 'Famille en difficulté' })).status).toBe(403);
+    expect((await teach.post(`/api/finance/invoices/${id}/moratoriums`).send({ newDueDate: '2999-01-01', reason: 'Famille en difficulté' })).status).toBe(403);
     expect((await dir.post(`/api/finance/invoices/${id}/moratoriums`).send({ newDueDate: '2019-01-01', reason: 'Date antérieure' })).status).toBe(400);
     expect((await dir.post(`/api/finance/invoices/${id}/moratoriums`).send({ newDueDate: '2999-01-01', reason: 'Trop long' })).status).toBe(400);
     const nd = new Date(Date.now() + 60 * 86400_000).toISOString().slice(0, 10);

@@ -24,7 +24,7 @@ const routes = listRoutes().filter((r) => r.path.startsWith('/api') || r.path ==
 // Routes volontairement publiques (le reste exige une session).
 const PUBLIC = [/^\/api\/(health|ready)$/, /^\/api\/public\//, /^\/api\/auth\/(login|register|forgot-password|reset-password|pi|logout)$/, /^\/validation-key\.txt$/];
 // Préfixes accessibles à un parent connecté (tout le reste lui est interdit).
-const PARENT_OK = [/^\/api\/(auth|public|family|notifications|messages)\b/, /^\/api\/students\/mine/, /^\/api\/applications\/mine/, /^\/api\/applications$/, /^\/api\/documents\//, /^\/api\/pi\//, /^\/api\/health/, /^\/api\/schools$/, /^\/api\/pedagogy\/calendar$/];
+const PARENT_OK = [/^\/api\/(auth|public|family|notifications|messages)\b/, /^\/api\/shop\/(catalog|orders|library|files)/, /^\/api\/students\/mine/, /^\/api\/applications\/mine/, /^\/api\/applications$/, /^\/api\/documents\//, /^\/api\/pi\//, /^\/api\/health/, /^\/api\/schools$/, /^\/api\/pedagogy\/calendar$/];
 
 let parent: Awaited<ReturnType<typeof login>>, teacher: Awaited<ReturnType<typeof login>>, comptable: Awaited<ReturnType<typeof login>>, adminB: Awaited<ReturnType<typeof login>>;
 beforeAll(async () => {
@@ -85,7 +85,7 @@ describe('en-têtes et configuration', () => {
   it('en-têtes de sécurité, pas de fuite de technologie ni de trace', async () => {
     const r = await request(app).get('/api/public/schools');
     expect(r.headers['x-powered-by']).toBeUndefined(); expect(r.headers['x-content-type-options']).toBe('nosniff'); expect(r.headers['strict-transport-security']).toBeDefined();
-    expect(r.headers['x-frame-options']).toBeDefined(); expect(r.headers['content-security-policy']).toBeDefined();
+    expect(r.headers['content-security-policy']).toBeUndefined(); expect(r.headers['cross-origin-opener-policy']).toBeUndefined(); expect(r.headers['cross-origin-resource-policy']).toBeUndefined(); // volontaire : voir app.ts
     const e = await request(app).post('/api/auth/login').set('Content-Type', 'application/json').send('{"email": ');
     expect(e.status).toBeLessThan(500); expect(JSON.stringify(e.body)).not.toMatch(/at .*\.ts|node_modules|SyntaxError/);
   });

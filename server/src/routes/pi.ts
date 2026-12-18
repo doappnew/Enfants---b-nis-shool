@@ -186,7 +186,7 @@ piRouter.post('/intents', payGate, parentOnly, ah(async (req, res) => {
     return i;
   });
   await audit(req, 'pi.intent_created', { entity: 'pi_intent', entityId: intent.id, schoolId: inv.schoolId, details: { amountFcfa: d.amountFcfa, amountPi: intent.amountPi, rate: intent.rateFcfaPerPi, invoice: inv.number } });
-  res.status(201).json({ intentId: intent.id, amount: Number(intent.amountPi), memo: `Frais de scolarité ${inv.number} — ${school.name}`.slice(0, 120), metadata: { intentId: intent.id }, amountFcfa: intent.amountFcfa, rateFcfaPerPi: intent.rateFcfaPerPi });
+  res.status(201).json({ intentId: intent.id, amount: Number(intent.amountPi), memo: `${inv.notes || 'Frais de scolarité'} ${inv.number} — ${school.name}`.slice(0, 120), metadata: { intentId: intent.id }, amountFcfa: intent.amountFcfa, rateFcfaPerPi: intent.rateFcfaPerPi });
 }));
 
 /* ───────────── Phase I : approbation ───────────── */

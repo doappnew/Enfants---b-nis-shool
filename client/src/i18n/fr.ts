@@ -14,7 +14,7 @@ export const fr = {
   'err.generic': 'Une erreur est survenue. Veuillez réessayer.',
   'err.forbidden': "Vous n'avez pas accès à cette page.",
   'role.SUPER_ADMIN': 'Super administrateur', 'role.DIRECTEUR': 'Directeur', 'role.ADMINISTRATEUR': 'Administrateur',
-  'role.COMPTABLE': 'Comptable', 'role.SECRETAIRE': 'Secrétaire', 'role.ENSEIGNANT': 'Enseignant', 'role.PARENT': 'Parent', 'role.ELEVE': 'Élève',
+  'role.COMPTABLE': 'Comptable', 'role.SECRETAIRE': 'Secrétaire', 'role.CENSEUR': 'Censeur', 'role.SURVEILLANT': 'Surveillant', 'role.DELEGUE_PARENTS': "Délégué des parents", 'role.ENSEIGNANT': 'Enseignant', 'role.PARENT': 'Parent', 'role.ELEVE': 'Élève',
   'order.MATERNEL': 'Maternel', 'order.PRIMAIRE': 'Primaire', 'order.SECONDAIRE_GENERAL': 'Secondaire général', 'order.TECHNIQUE_PROFESSIONNEL': 'Technique et professionnel',
   'status.BROUILLON': 'Brouillon', 'status.EN_ATTENTE': 'En attente', 'status.EN_COURS_EXAMEN': "En cours d'examen",
   'status.DOCUMENTS_REQUIS': 'Documents complémentaires demandés', 'status.ACCEPTE': 'Accepté', 'status.REFUSE': 'Refusé',

@@ -9,7 +9,7 @@ import { t } from '../../i18n';
 import { fmtPi, loadConfig, piAmount, piPay } from '../../lib/pi';
 
 interface Child { id: string; matricule: string | null; firstName: string; lastName: string; birthDate: string; status: string; schoolName: string | null; className: string | null; photoUrl: string | null; relationship: string }
-interface App { id: string; status: string; statusLabel: string; staffNote: string | null; studentId: string; studentName: string; schoolName: string; levelName: string; year: string; submittedAt: string | null }
+interface App { id: string; status: string; statusLabel: string; staffNote: string | null; studentId: string; studentName: string; schoolName: string; levelName: string; year: string; submittedAt: string | null; previousSchool: string | null; previousLevel: string | null; previousYear: string | null }
 
 export function ParentHome() {
   const { me } = useAuth();
@@ -108,7 +108,8 @@ export function Children() {
   );
 }
 
-interface Opts { school: { id: string; name: string }; requiredDocuments: string[]; levels: { id: string; order: string; name: string }[]; years: { id: string; label: string; current: boolean }[]; classes: { id: string; name: string; levelId: string; schoolYearId: string }[] }
+interface ReqDoc { kind: string; label: string; required: boolean; hint?: string }
+interface Opts { school: { id: string; name: string }; requiredDocuments: string[]; requirements: Record<string, { documents: ReqDoc[]; previousSchool: boolean }>; levels: { id: string; order: string; name: string }[]; years: { id: string; label: string; current: boolean }[]; classes: { id: string; name: string; levelId: string; schoolYearId: string }[] }
 
 export function NewApplication() {
   const nav = useNavigate();
@@ -123,7 +124,7 @@ export function NewApplication() {
     e.preventDefault(); setErr(''); setBusy(true);
     const f = new FormData(e.currentTarget);
     try {
-      const r = await api<{ application: { id: string } }>('/applications/mine', { body: { studentId: f.get('studentId'), schoolId, schoolYearId: year, levelId, requestedClassId: f.get('classId') || undefined, parentNote: f.get('note') || undefined } });
+      const r = await api<{ application: { id: string } }>('/applications/mine', { body: { studentId: f.get('studentId'), schoolId, schoolYearId: year, levelId, requestedClassId: f.get('classId') || undefined, parentNote: f.get('note') || undefined, previousSchool: f.get('previousSchool') || undefined, previousLevel: f.get('previousLevel') || undefined, previousYear: f.get('previousYear') || undefined } });
       nav(`/parent/inscriptions/${r.application.id}`);
     } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
   };
@@ -134,6 +135,7 @@ export function NewApplication() {
       <Loadable loading={kids.loading || schools.loading} error={kids.error || schools.error} retry={() => { kids.reload(); schools.reload(); }}>
         {!kids.data?.children.length ? <Alert kind="info">Ajoutez d'abord votre enfant dans <Link className="underline" to="/parent/enfants">Mes enfants</Link>.</Alert> : (
           <Card><form onSubmit={submit} className="space-y-4">
+            <Alert kind="info"><b>Avant de commencer :</b> choisissez l'établissement, l'année et le niveau. Après l'envoi, vous pourrez joindre l'acte de naissance, la photo d'identité et, si l'enfant était déjà scolarisé, son dernier bulletin. <Link className="font-semibold underline" to="/admission">Voir le détail et les frais</Link>.</Alert>
             {err && <Alert>{err}</Alert>}
             <Field label="Enfant"><Select name="studentId" required defaultValue="">{<option value="" disabled>Choisir…</option>}{kids.data.children.map((c) => <option key={c.id} value={c.id}>{c.firstName} {c.lastName}</option>)}</Select></Field>
             <Field label="Établissement"><Select required value={schoolId} onChange={(e) => { setSchoolId(e.target.value); setLevelId(''); setYearId(''); }}><option value="" disabled>Choisir…</option>{schools.data?.schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
@@ -141,6 +143,14 @@ export function NewApplication() {
               <Field label="Année scolaire"><Select value={year} onChange={(e) => setYearId(e.target.value)} required>{o.years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}</Select></Field>
               {!o.years.length && <Alert kind="info">Cet établissement n'a pas encore ouvert les inscriptions.</Alert>}
               <Field label="Niveau demandé"><Select required value={levelId} onChange={(e) => setLevelId(e.target.value)}><option value="" disabled>Choisir…</option>{grouped.map(([ord, ls]) => <optgroup key={ord} label={t(`order.${ord}`)}>{ls.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</optgroup>)}</Select></Field>
+              {levelId && o.requirements[levelId] && <>
+                {o.requirements[levelId].previousSchool && <div className="space-y-3 rounded-2xl bg-slate-50 p-4"><h3 className="font-bold text-navy-800">Scolarité précédente</h3>
+                  <Field label="Établissement d'où vient l'enfant"><Input name="previousSchool" required maxLength={200} /></Field>
+                  <div className="grid gap-3 sm:grid-cols-2"><Field label="Dernière classe suivie"><Input name="previousLevel" required maxLength={60} placeholder="ex. CI, CM2, 3ème" /></Field><Field label="Année scolaire"><Input name="previousYear" maxLength={20} placeholder="ex. 2025-2026" /></Field></div></div>}
+                <div className="rounded-2xl bg-gold-50 p-4 text-sm"><h3 className="mb-2 font-bold text-navy-800">Pièces à fournir pour ce niveau</h3>
+                  <ul className="space-y-1">{o.requirements[levelId].documents.map((d) => <li key={d.kind}><b>{d.label}</b> {d.required ? <span className="text-red-700">— obligatoire</span> : <span className="text-slate-500">— facultatif{d.hint ? ` (${d.hint})` : ''}</span>}</li>)}</ul>
+                  <p className="mt-2 text-slate-600">Vous les joindrez (photo ou PDF) à l'étape suivante. Le dossier ne peut pas être envoyé tant que les pièces obligatoires manquent.</p></div>
+              </>}
               <Field label="Classe souhaitée (facultatif)"><Select name="classId" defaultValue=""><option value="">Laisser l'école décider</option>{o.classes.filter((c) => c.levelId === levelId && c.schoolYearId === year).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
               <Field label="Message pour l'école (facultatif)"><Textarea name="note" maxLength={1000} /></Field>
             </>}</Loadable>}
@@ -168,21 +178,40 @@ export function Applications() {
   );
 }
 
+interface DocFile { id: string; kind: string; originalName: string; sizeBytes: number }
+interface Checklist { requirements: (ReqDoc & { files: DocFile[] })[]; missing: string[]; needPrevious: boolean; previousOk: boolean; otherFiles: DocFile[] }
 const DOC_KINDS: [string, string][] = [['acte_naissance', 'Acte de naissance'], ['bulletin_precedent', 'Dernier bulletin'], ['photo_identite', "Photo d'identité"], ['carnet_vaccination', 'Carnet de vaccination'], ['autre', 'Autre document']];
+
+/** Frais d'inscription : le parent voit l'option de paiement (Pi) dès qu'il inscrit un enfant. */
+function RegistrationFee({ studentId, appId }: { studentId: string; appId: string }) {
+  const [shown, setShown] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const open = async () => { setErr(''); setBusy(true); try { await api(`/applications/mine/${appId}/fee-invoice`, { method: 'POST' }); setShown(true); } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); } };
+  return (
+    <Card>
+      <h3 className="mb-1 font-bold text-navy-800">Frais d'inscription</h3>
+      <p className="mb-3 text-sm text-slate-600">Réglez les frais d'inscription de votre enfant en Pi Network (phase de test : montants indicatifs, aucun argent réel). Le paiement se fait depuis le Pi Browser.</p>
+      {err && <div className="mb-3"><Alert>{err}</Alert></div>}
+      {!shown ? <Button variant="gold" busy={busy} onClick={open}>Payer les frais d'inscription</Button> : <ChildFinance childId={studentId} />}
+    </Card>
+  );
+}
 
 export function ApplicationDetail() {
   const { id } = useParams();
   const apps = useAsync(() => api<{ applications: App[] }>('/applications/mine'), [id]);
-  const docs = useAsync(() => api<{ documents: { id: string; kind: string; originalName: string; sizeBytes: number }[] }>(`/documents?applicationId=${id}`), [id]);
+  const docs = useAsync(() => api<Checklist>(`/applications/mine/${id}/checklist`), [id]);
   const [err, setErr] = useState(''); const [ok, setOk] = useState(''); const [busy, setBusy] = useState(false);
   const a = apps.data?.applications.find((x) => x.id === id);
   const editable = a && ['BROUILLON', 'DOCUMENTS_REQUIS'].includes(a.status);
-  const upload = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setErr(''); setOk('');
-    const form = e.currentTarget; const fd = new FormData(form); fd.set('applicationId', id!);
-    if (!(fd.get('file') as File)?.size) return setErr('Choisissez un fichier.');
-    setBusy(true);
-    try { await api('/documents', { form: fd }); form.reset(); docs.reload(); setOk('Document ajouté.'); } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
+  const [upKind, setUpKind] = useState('');
+  const send = async (kind: string, file: File | undefined) => {
+    if (!file) return; setErr(''); setOk(''); setUpKind(kind);
+    const fd = new FormData(); fd.set('applicationId', id!); fd.set('kind', kind); fd.set('file', file);
+    try { await api('/documents', { form: fd }); docs.reload(); setOk('Document ajouté.'); } catch (x) { setErr(errMsg(x)); } finally { setUpKind(''); }
+  };
+  const savePrev = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); setErr(''); setOk(''); const f = new FormData(e.currentTarget);
+    try { await api(`/applications/mine/${id}`, { method: 'PATCH', body: { previousSchool: f.get('previousSchool'), previousLevel: f.get('previousLevel'), previousYear: f.get('previousYear') || null } }); apps.reload(); docs.reload(); setOk('Scolarité précédente enregistrée.'); } catch (x) { setErr(errMsg(x)); }
   };
   const remove = async (did: string) => { try { await api(`/documents/${did}`, { method: 'DELETE' }); docs.reload(); } catch (x) { setErr(errMsg(x)); } };
   const submit = async () => { setErr(''); setBusy(true); try { await api(`/applications/mine/${id}/submit`, { method: 'POST' }); setOk('Votre dossier a été transmis à l\'école.'); apps.reload(); } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); } };
@@ -194,17 +223,29 @@ export function ApplicationDetail() {
           <PageTitle title={a.studentName} sub={`${a.schoolName} · ${a.levelName} · ${a.year}`} action={<Badge code={a.status} label={a.statusLabel} />} />
           {a.staffNote && <Alert kind={a.status === 'REFUSE' ? 'error' : 'info'}><b>Message de l'école :</b> {a.staffNote}</Alert>}
           {err && <Alert>{err}</Alert>}{ok && <Alert kind="success">{ok}</Alert>}
+          {docs.data?.needPrevious && <Card><h3 className="mb-3 font-bold text-navy-800">Scolarité précédente</h3>
+            <form onSubmit={savePrev} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+              <Field label="Établissement d'origine"><Input name="previousSchool" required defaultValue={a.previousSchool ?? ''} disabled={!editable} /></Field>
+              <Field label="Dernière classe"><Input name="previousLevel" required defaultValue={a.previousLevel ?? ''} disabled={!editable} /></Field>
+              <Field label="Année"><Input name="previousYear" defaultValue={a.previousYear ?? ''} disabled={!editable} /></Field>
+              {editable && <Button type="submit" variant="ghost">Enregistrer</Button>}</form></Card>}
           <Card>
-            <h3 className="mb-3 flex items-center gap-2 font-bold text-navy-800"><FileText className="h-5 w-5" />Documents</h3>
-            {docs.data?.documents.length ? <ul className="mb-4 divide-y divide-slate-100">{docs.data.documents.map((d) => (
-              <li key={d.id} className="flex items-center justify-between gap-2 py-2"><span className="min-w-0 truncate"><b>{DOC_KINDS.find(([k]) => k === d.kind)?.[1] ?? d.kind}</b> <span className="text-sm text-slate-500">— {d.originalName}</span></span>
-                <span className="flex gap-1"><a className="rounded-lg p-2 hover:bg-slate-100" href={`/api/documents/${d.id}/download`} aria-label="Télécharger"><Download className="h-4 w-4" /></a>{editable && <button className="rounded-lg p-2 text-red-600 hover:bg-red-50" onClick={() => remove(d.id)} aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>}</span></li>))}</ul> : <p className="mb-4 text-slate-500">Aucun document ajouté.</p>}
-            {editable && <form onSubmit={upload} className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
-              <Field label="Type"><Select name="kind">{DOC_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
-              <Field label="Fichier (PDF, JPG, PNG — 5 Mo max)"><Input name="file" type="file" accept="application/pdf,image/jpeg,image/png" /></Field>
-              <Button type="submit" variant="ghost" busy={busy}><Upload className="h-4 w-4" />Ajouter</Button></form>}
+            <h3 className="mb-1 flex items-center gap-2 font-bold text-navy-800"><FileText className="h-5 w-5" />Pièces du dossier</h3>
+            <p className="mb-3 text-sm text-slate-600">Joignez une photo nette ou un PDF (5 Mo max) de chaque pièce.</p>
+            <ul className="divide-y divide-slate-100">{docs.data?.requirements.map((r) => (
+              <li key={r.kind} className="py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span><b className={r.files.length ? 'text-emerald-700' : r.required ? 'text-red-700' : 'text-slate-700'}>{r.files.length ? '✓' : r.required ? '✗' : '○'}</b> <b>{r.label}</b> <span className="text-xs text-slate-500">{r.required ? 'obligatoire' : `facultatif${r.hint ? ` · ${r.hint}` : ''}`}</span></span>
+                  {editable && <label className="cursor-pointer rounded-xl bg-navy-50 px-3 py-2 text-sm font-semibold text-navy-800 hover:bg-navy-100"><Upload className="mr-1 inline h-4 w-4" />{upKind === r.kind ? 'Envoi…' : r.files.length ? 'Ajouter' : 'Joindre'}<input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png" onChange={(e) => { send(r.kind, e.target.files?.[0]); e.target.value = ''; }} /></label>}
+                </div>
+                {r.files.map((d) => <div key={d.id} className="mt-1 flex items-center justify-between gap-2 text-sm text-slate-600"><span className="min-w-0 truncate">{d.originalName}</span>
+                  <span className="flex gap-1"><a className="rounded-lg p-2 hover:bg-slate-100" href={`/api/documents/${d.id}/download`} aria-label="Télécharger"><Download className="h-4 w-4" /></a>{editable && <button className="rounded-lg p-2 text-red-600 hover:bg-red-50" onClick={() => remove(d.id)} aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>}</span></div>)}
+              </li>))}</ul>
+            {editable && <div className="mt-3 border-t border-slate-100 pt-3"><label className="cursor-pointer text-sm font-semibold text-navy-700 underline">+ Ajouter un autre document<input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png" onChange={(e) => { send('autre', e.target.files?.[0]); e.target.value = ''; }} /></label></div>}
+            {docs.data?.otherFiles.map((d) => <div key={d.id} className="mt-1 flex items-center justify-between gap-2 text-sm text-slate-600"><span className="min-w-0 truncate">Autre — {d.originalName}</span><span className="flex gap-1"><a className="rounded-lg p-2 hover:bg-slate-100" href={`/api/documents/${d.id}/download`} aria-label="Télécharger"><Download className="h-4 w-4" /></a>{editable && <button className="rounded-lg p-2 text-red-600 hover:bg-red-50" onClick={() => remove(d.id)} aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>}</span></div>)}
           </Card>
-          {editable ? <Button variant="success" busy={busy} onClick={submit}><CheckCircle2 className="h-4 w-4" />Envoyer mon dossier à l'école</Button>
+          <RegistrationFee studentId={a.studentId} appId={a.id} />
+          {editable ? <div className="space-y-2">{docs.data && (docs.data.missing.length > 0 || !docs.data.previousOk) && <Alert kind="info">{!docs.data.previousOk ? "Renseignez la scolarité précédente. " : ''}{docs.data.missing.length ? `Pièces obligatoires manquantes : ${docs.data.missing.join(', ')}.` : ''}</Alert>}<Button variant="success" busy={busy} disabled={!docs.data || docs.data.missing.length > 0 || !docs.data.previousOk} onClick={submit}><CheckCircle2 className="h-4 w-4" />Envoyer mon dossier à l'école</Button></div>
             : <Alert kind="info"><Clock className="mr-1 inline h-4 w-4" />{a.status === 'FINALISEE' ? "L'inscription est finalisée." : 'Votre dossier est entre les mains de l\'école. Vous serez notifié à chaque étape.'}</Alert>}
         </div>}
       </Loadable>
