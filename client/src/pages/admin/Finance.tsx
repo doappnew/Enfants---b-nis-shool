@@ -6,6 +6,7 @@ import { api, errMsg, fmtDate, fmtDay, fmtMoney, unitName } from '../../lib/api'
 import { useAsync } from '../../lib/useAsync';
 import { useAuth } from '../../lib/auth';
 import { SchoolSelect, useSchool } from '../../lib/school';
+import { OrderSelect } from '../../components/OrderSelect';
 import { Alert, Badge, Button, Card, Empty, Field, Input, Loadable, PageTitle, Select } from '../../components/ui';
 
 const KINDS: Record<string, string> = { INSCRIPTION: 'Inscription', SCOLARITE: 'Scolarité', CANTINE: 'Cantine', TRANSPORT: 'Transport', FOURNITURES: 'Fournitures', UNIFORME: 'Uniforme', AUTRE: 'Autre' };
@@ -72,7 +73,7 @@ export function FinanceDashboard() {
 /* ───────────── Barème des frais ───────────── */
 interface Fee { id: string; label: string; kind: string; amount: number; optional: boolean; active: boolean; levelName: string | null }
 /** Taux FCFA/Pi et activation du paiement en Pi, par établissement (décision de la direction, tracée dans le journal d'audit). */
-function PiSettings({ schoolId }: { schoolId: string }) {
+export function PiSettings({ schoolId }: { schoolId: string }) {
   const { can } = useAuth(); const edit = can('finance.adjust');
   const st = useAsync(() => api<{ enabled: boolean; rateFcfa: number | null; unit?: string; network: string; sandbox: boolean; apiKeyConfigured: boolean; surface: string }>(`/pi/settings?schoolId=${schoolId}`), [schoolId]);
   const [err, setErr] = useState(''); const [ok, setOk] = useState('');
@@ -131,8 +132,8 @@ export function FinanceFees() {
 /* ───────────── Factures ───────────── */
 export function FinanceInvoices() {
   const { schoolId } = useSchool(); const y = useYear(schoolId); const { can } = useAuth(); const w = can('finance.write');
-  const [status, setStatus] = useState(''); const [overdue, setOverdue] = useState(false); const [term, setTerm] = useState(''); const [classId, setClassId] = useState('');
-  const qs = `schoolId=${schoolId}&schoolYearId=${y.yearId}${status ? `&status=${status}` : ''}${overdue ? '&overdue=1' : ''}${term.trim() ? `&q=${encodeURIComponent(term.trim())}` : ''}${classId ? `&classId=${classId}` : ''}`;
+  const [status, setStatus] = useState(''); const [overdue, setOverdue] = useState(false); const [term, setTerm] = useState(''); const [classId, setClassId] = useState(''); const [order, setOrder] = useState('');
+  const qs = `schoolId=${schoolId}&schoolYearId=${y.yearId}${status ? `&status=${status}` : ''}${overdue ? '&overdue=1' : ''}${term.trim() ? `&q=${encodeURIComponent(term.trim())}` : ''}${classId ? `&classId=${classId}` : ''}${order ? `&order=${order}` : ''}`;
   const list = useAsync(() => (y.yearId ? api<{ invoices: InvRow[] }>(`/finance/invoices?${qs}`) : Promise.resolve({ invoices: [] as InvRow[] })), [qs]);
   const classes = useAsync(() => (y.yearId ? api<{ classes: { id: string; name: string }[] }>(`/structure/classes?schoolId=${schoolId}&schoolYearId=${y.yearId}`) : Promise.resolve({ classes: [] })), [schoolId, y.yearId]);
   const [sel, setSel] = useState<Set<string>>(new Set()); const [err, setErr] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
@@ -149,8 +150,9 @@ export function FinanceInvoices() {
         <form onSubmit={generate} className="grid gap-3 sm:grid-cols-4 sm:items-end"><Field label="Classe"><Select name="class" required defaultValue=""><option value="" disabled>Choisir…</option>{classes.data?.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
           <Field label="Date limite de paiement" hint="Facultative"><Input name="due" type="date" /></Field><Button type="submit" busy={busy}><FilePlus2 className="h-4 w-4" />Générer en brouillon</Button></form>
         <p className="mt-2 text-xs text-slate-500">Les brouillons ne sont pas visibles des parents. Vérifiez-les, puis émettez-les : la facture reçoit alors son numéro et ne peut plus être modifiée.</p></Card>}
-      <div className="mb-4 grid gap-3 sm:grid-cols-5 sm:items-end">
+      <div className="mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6 sm:items-end">
         <div className="sm:col-span-2"><Field label="Recherche"><Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Nom, matricule ou n° de facture" /></Field></div>
+        <OrderSelect value={order} onChange={setOrder} />
         <Field label="Classe"><Select value={classId} onChange={(e) => setClassId(e.target.value)}><option value="">Toutes</option>{classes.data?.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         <Field label="Statut"><Select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Tous</option>{['BROUILLON', 'EMISE', 'PARTIELLE', 'PAYEE', 'ANNULEE'].map((s) => <option key={s} value={s}>{s === 'BROUILLON' ? 'Brouillon' : s === 'EMISE' ? 'Émise' : s === 'PARTIELLE' ? 'Partielle' : s === 'PAYEE' ? 'Payée' : 'Annulée'}</option>)}</Select></Field>
         <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={overdue} onChange={(e) => setOverdue(e.target.checked)} />En retard seulement</label></div>
@@ -254,7 +256,7 @@ export function FinanceCash() {
   return (
     <>
       <Header title="Caisse" sub="Tous les encaissements, avec leurs reçus." y={y} />
-      <div className="mb-4 grid gap-3 sm:grid-cols-5 sm:items-end"><div className="sm:col-span-2"><Field label="Recherche"><Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Reçu, élève, facture, référence" /></Field></div>
+      <div className="mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6 sm:items-end"><div className="sm:col-span-2"><Field label="Recherche"><Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Reçu, élève, facture, référence" /></Field></div>
         <Field label="Du"><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field><Field label="Au"><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
         <Field label="Mode"><Select value={method} onChange={(e) => setMethod(e.target.value)}><option value="">Tous</option>{Object.entries(METHODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field></div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-slate-700">{rows.length} paiement(s) · total encaissé <b className="text-success-700">{fmtMoney(total)}</b></p>

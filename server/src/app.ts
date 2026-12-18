@@ -29,6 +29,7 @@ import { messagesRouter } from './routes/messages.js';
 import { exportsRouter } from './routes/exports.js';
 import { galleryRouter, publicGalleryRouter } from './routes/gallery.js';
 import { publicShopRouter, shopRouter } from './routes/shop.js';
+import { directoryRouter } from './routes/directory.js';
 import { adminRouter, contentRouter, notificationsRouter } from './routes/admin.js';
 
 export function createApp() {
@@ -64,6 +65,7 @@ export function createApp() {
   app.use('/api/notifications', notificationsRouter);
   app.use('/api/content/media', galleryRouter);
   app.use('/api/shop', shopRouter);
+  app.use('/api/directory', directoryRouter);
   app.use('/api/content', contentRouter);
   app.use('/api/pedagogy', pedagogyRouter);
   app.use('/api/teaching', teachingRouter);

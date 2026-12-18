@@ -14,6 +14,7 @@ import Life from './pages/public/Life';
 import Contact from './pages/public/Contact';
 import Shop from './pages/public/Shop';
 import { ParentLibrary } from './pages/parent/Shop';
+import { Discounts, GradesOverview, Moratoriums, Parents, ReportsHub, SettingsHub, Teachers } from './pages/admin/Directory';
 import { LibraryAdmin } from './pages/admin/Shop';
 import { CompleteProfile, Forgot, Login, Privacy, Register, Reset, Terms } from './pages/Auth';
 import { ApplicationDetail, Applications, Children, NewApplication, ParentHome } from './pages/parent/Parent';
@@ -118,6 +119,13 @@ const mount = () => createRoot(document.getElementById('root')!).render(
             <Route path="etablissements" element={<Schools />} />
             <Route path="utilisateurs" element={P('users.manage', <UsersPage />)} />
             <Route path="actualites" element={P('content.manage', <><News /><Broadcast /></>)} />
+            <Route path="parents" element={P('students.read', <Parents />)} />
+            <Route path="enseignants" element={P('students.read', <Teachers />)} />
+            <Route path="remises" element={P('finance.read', <Discounts />)} />
+            <Route path="moratoires" element={P('finance.read', <Moratoriums />)} />
+            <Route path="notes" element={P('grades.validate', <GradesOverview />)} />
+            <Route path="rapports" element={P('reports.read', <ReportsHub />)} />
+            <Route path="parametres" element={<SettingsHub />} />
             <Route path="reseau" element={P('students.read', <Network />)} />
             <Route path="bibliotheque" element={P('content.manage', <LibraryAdmin />)} />
             <Route path="galerie" element={P('content.manage', <Gallery />)} />

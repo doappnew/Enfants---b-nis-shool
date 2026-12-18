@@ -155,11 +155,12 @@ financeRouter.post('/invoices', requirePerm('finance.write'), ah(async (req, res
 }));
 
 financeRouter.get('/invoices', requirePerm('finance.read'), ah(async (req, res) => {
-  const q = parse(z.object({ schoolId: uuid, schoolYearId: uuid.optional(), classId: uuid.optional(), status: z.enum(['BROUILLON', 'EMISE', 'PARTIELLE', 'PAYEE', 'ANNULEE']).optional(), overdue: z.enum(['1']).optional(), q: z.string().trim().max(80).optional() }), req.query);
+  const q = parse(z.object({ schoolId: uuid, schoolYearId: uuid.optional(), classId: uuid.optional(), order: z.enum(['MATERNEL', 'PRIMAIRE', 'SECONDAIRE_GENERAL', 'TECHNIQUE_PROFESSIONNEL']).optional(), status: z.enum(['BROUILLON', 'EMISE', 'PARTIELLE', 'PAYEE', 'ANNULEE']).optional(), overdue: z.enum(['1']).optional(), q: z.string().trim().max(80).optional() }), req.query);
   assertSchool(req.user!, q.schoolId);
   const conds = [eq(I.schoolId, q.schoolId)];
   if (q.schoolYearId) conds.push(eq(I.schoolYearId, q.schoolYearId));
   if (q.classId) conds.push(eq(schema.enrollments.classId, q.classId));
+  if (q.order) conds.push(eq(schema.levels.order, q.order));
   if (q.status) conds.push(eq(I.status, q.status));
   if (q.q) { const like = `%${q.q.replace(/[%_]/g, '')}%`; conds.push(or(ilike(schema.students.firstName, like), ilike(schema.students.lastName, like), ilike(schema.students.matricule, like), ilike(I.number, like))!); }
   const rows = await baseQuery().where(and(...conds)).orderBy(desc(I.createdAt)).limit(1000);

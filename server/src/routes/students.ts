@@ -77,7 +77,7 @@ studentsRouter.patch('/mine/:id', ah(async (req, res) => {
 /* ─── Administration : liste et fiche élève ─── */
 studentsRouter.get('/', requirePerm('students.read'), ah(async (req, res) => {
   const q = parse(z.object({
-    schoolId: uuid.optional(), classId: uuid.optional(), status: z.string().optional(), search: z.string().trim().max(80).optional(),
+    schoolId: uuid.optional(), classId: uuid.optional(), order: z.enum(['MATERNEL', 'PRIMAIRE', 'SECONDAIRE_GENERAL', 'TECHNIQUE_PROFESSIONNEL']).optional(), status: z.string().optional(), search: z.string().trim().max(80).optional(),
     page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(25),
   }), req.query);
   const ids = req.user!.schoolIds;
@@ -87,6 +87,7 @@ studentsRouter.get('/', requirePerm('students.read'), ah(async (req, res) => {
   else conds.push(sql`${schema.students.schoolId} is not null`);
   if (q.status) conds.push(eq(schema.students.status, q.status as never));
   if (q.classId) conds.push(sql`exists (select 1 from enrollments e where e.student_id = students.id and e.class_id = ${q.classId} and e.status in ('ACTIVE','REDOUBLEMENT'))`);
+  if (q.order) conds.push(sql`exists (select 1 from enrollments e join classes c on c.id = e.class_id join levels l on l.id = c.level_id where e.student_id = students.id and e.status in ('ACTIVE','REDOUBLEMENT') and l."order" = ${q.order})`);
   if (q.search) {
     const s = `%${q.search.replace(/[%_]/g, '')}%`;
     conds.push(or(ilike(schema.students.firstName, s), ilike(schema.students.lastName, s), ilike(schema.students.matricule, s))!);

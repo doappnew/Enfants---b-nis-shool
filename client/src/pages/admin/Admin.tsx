@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth';
 import { SchoolSelect, useSchool } from '../../lib/school';
 import { Alert, Badge, Button, Card, Empty, Field, Input, Loadable, PageTitle, Select, Textarea } from '../../components/ui';
 import { t } from '../../i18n';
+import { OrderSelect } from '../../components/OrderSelect';
 
 const Table = ({ head, children }: { head: string[]; children: React.ReactNode }) => (
   <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"><table className="w-full min-w-[560px] text-left text-sm">
@@ -115,12 +116,13 @@ function ReviewDialog({ app, onClose, onDone }: { app: AdminApp; onClose: () => 
 /* ───────── Élèves ───────── */
 export function Students() {
   const { schoolId } = useSchool();
-  const [q, setQ] = useState(''); const [page, setPage] = useState(1);
-  const list = useAsync(() => api<{ students: { id: string; matricule: string | null; firstName: string; lastName: string; birthDate: string; status: string; className: string | null }[]; total: number; pageSize: number }>(`/students?schoolId=${schoolId}&page=${page}&search=${encodeURIComponent(q)}`), [schoolId, q, page]);
+  const [q, setQ] = useState(''); const [page, setPage] = useState(1); const [order, setOrder] = useState('');
+  const list = useAsync(() => api<{ students: { id: string; matricule: string | null; firstName: string; lastName: string; birthDate: string; status: string; className: string | null }[]; total: number; pageSize: number }>(`/students?schoolId=${schoolId}&page=${page}${order ? `&order=${order}` : ''}&search=${encodeURIComponent(q)}`), [schoolId, q, page, order]);
   return (
     <>
       <PageTitle title="Élèves" action={<SchoolSelect />} />
       <div className="mb-3"><ExportLinks items={[{ href: `students.xlsx?schoolId=${schoolId}`, label: 'Excel' }, { href: `students.pdf?schoolId=${schoolId}`, label: 'PDF' }]} /></div>
+      <div className="mb-3 max-w-sm"><OrderSelect value={order} onChange={(v) => { setOrder(v); setPage(1); }} /></div>
       <div className="relative mb-4 max-w-sm"><Search className="absolute left-3 top-3.5 h-5 w-5 text-slate-400" /><Input className="pl-10" placeholder="Nom, prénom ou matricule" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label={t('common.search')} /></div>
       <Loadable loading={list.loading} error={list.error} retry={list.reload}>
         {!list.data?.students.length ? <Empty>Aucun élève trouvé.</Empty> : <>
@@ -164,7 +166,7 @@ export function Classes() {
   const [yearId, setYearId] = useState('');
   const year = yearId || yrs.data?.schoolYears.find((y) => y.current)?.id || yrs.data?.schoolYears[0]?.id || '';
   const cl = useAsync(() => (year ? api<{ classes: { id: string; name: string; series: string | null; capacity: number; headcount: number; levelId: string }[] }>(`/structure/classes?schoolId=${schoolId}&schoolYearId=${year}`) : Promise.resolve({ classes: [] })), [schoolId, year]);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(''); const [order, setOrder] = useState('');
   const create = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setErr(''); const form = e.currentTarget; const f = new FormData(form);
     try { await api('/structure/classes', { body: { schoolId, schoolYearId: year, levelId: f.get('levelId'), name: f.get('name'), series: f.get('series') || undefined, capacity: Number(f.get('capacity')) } }); form.reset(); cl.reload(); } catch (x) { setErr(errMsg(x)); }
@@ -180,13 +182,14 @@ export function Classes() {
       {err && <div className="mb-4"><Alert>{err}</Alert></div>}
       <Loadable loading={yrs.loading || lv.loading} error={yrs.error || lv.error} retry={() => { yrs.reload(); lv.reload(); }}>
         {!yrs.data?.schoolYears.length ? <Alert kind="info">Créez d'abord une année scolaire.</Alert> : <div className="space-y-6">
+          <div className="max-w-xs"><OrderSelect value={order} onChange={setOrder} /></div>
           <div className="max-w-xs"><Select aria-label="Année scolaire" value={year} onChange={(e) => setYearId(e.target.value)}>{yrs.data.schoolYears.map((y) => <option key={y.id} value={y.id}>{y.label}{y.current ? ' (en cours)' : ''}</option>)}</Select></div>
           <Card><h2 className="mb-3 font-bold text-navy-800">Créer une classe</h2><form onSubmit={create} className="grid gap-3 sm:grid-cols-5 sm:items-end">
             <Field label="Niveau"><Select name="levelId" required defaultValue=""><option value="" disabled>Choisir…</option>{lv.data?.levels.filter((l) => l.active).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
             <Field label="Nom de la classe"><Input name="name" required placeholder="ex. CM2 A" /></Field><Field label="Série / filière"><Input name="series" /></Field>
             <Field label="Effectif max."><Input name="capacity" type="number" min={1} max={200} defaultValue={40} required /></Field><Button type="submit"><Plus className="h-4 w-4" />Créer</Button></form></Card>
           <Loadable loading={cl.loading} error={cl.error} retry={cl.reload}>{!cl.data?.classes.length ? <Empty>Aucune classe pour cette année.</Empty> :
-            <Table head={['Classe', 'Niveau', 'Série', 'Effectif']}>{cl.data.classes.map((c) => <tr key={c.id}><Td className="font-semibold">{c.name}</Td><Td>{lvName(c.levelId)}</Td><Td>{c.series ?? '—'}</Td><Td>{c.headcount} / {c.capacity}</Td></tr>)}</Table>}</Loadable>
+            <Table head={['Classe', 'Niveau', 'Série', 'Effectif']}>{cl.data.classes.filter((c) => !order || lv.data?.levels.find((l) => l.id === c.levelId)?.order === order).map((c) => <tr key={c.id}><Td className="font-semibold">{c.name}</Td><Td>{lvName(c.levelId)}</Td><Td>{c.series ?? '—'}</Td><Td>{c.headcount} / {c.capacity}</Td></tr>)}</Table>}</Loadable>
           <Card><h2 className="mb-3 font-bold text-navy-800">Ajouter un niveau, une filière ou une formation</h2><form onSubmit={addLevel} className="grid gap-3 sm:grid-cols-4 sm:items-end">
             <Field label="Ordre d'enseignement"><Select name="order" required defaultValue="TECHNIQUE_PROFESSIONNEL">{['MATERNEL', 'PRIMAIRE', 'SECONDAIRE_GENERAL', 'TECHNIQUE_PROFESSIONNEL'].map((o) => <option key={o} value={o}>{t(`order.${o}`)}</option>)}</Select></Field>
             <Field label="Code"><Input name="code" required maxLength={20} placeholder="ex. GC1" /></Field><Field label="Intitulé"><Input name="name" required placeholder="ex. Génie civil — 1ère année" /></Field><Button type="submit" variant="ghost"><Plus className="h-4 w-4" />Ajouter</Button></form>
