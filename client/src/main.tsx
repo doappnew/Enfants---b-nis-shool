@@ -12,6 +12,9 @@ import { LevelDetail, LevelsIndex } from './pages/public/Levels';
 import Admission from './pages/public/Admission';
 import Life from './pages/public/Life';
 import Contact from './pages/public/Contact';
+import Shop from './pages/public/Shop';
+import { ParentShop } from './pages/parent/Shop';
+import { ShopAdmin } from './pages/admin/Shop';
 import { CompleteProfile, Forgot, Login, Privacy, Register, Reset, Terms } from './pages/Auth';
 import { ApplicationDetail, Applications, Children, NewApplication, ParentHome } from './pages/parent/Parent';
 import { AdminApplications, Audit, Classes, Dashboard, News, Notifications, Schools, Students, UsersPage, Years } from './pages/admin/Admin';
@@ -69,6 +72,7 @@ const mount = () => createRoot(document.getElementById('root')!).render(
             <Route path="enseignements/:slug" element={<LevelDetail />} />
             <Route path="admission" element={<Admission />} />
             <Route path="vie-scolaire" element={<Life />} />
+            <Route path="boutique" element={<Shop />} />
             <Route path="contact" element={<Contact />} />
             <Route path="connexion" element={<Login />} />
             <Route path="inscription" element={<Register />} />
@@ -83,6 +87,7 @@ const mount = () => createRoot(document.getElementById('root')!).render(
             <Route path="inscriptions" element={<Applications />} />
             <Route path="inscriptions/nouvelle" element={<NewApplication />} />
             <Route path="inscriptions/:id" element={<ApplicationDetail />} />
+            <Route path="boutique" element={<ParentShop />} />
             <Route path="calendrier" element={<><PageTitle title="Calendrier scolaire" /><CalendarPanel /></>} />
             <Route path="messages" element={<Messages />} />
             <Route path="notifications" element={<Notifications />} />
@@ -114,6 +119,7 @@ const mount = () => createRoot(document.getElementById('root')!).render(
             <Route path="utilisateurs" element={P('users.manage', <UsersPage />)} />
             <Route path="actualites" element={P('content.manage', <><News /><Broadcast /></>)} />
             <Route path="reseau" element={P('students.read', <Network />)} />
+            <Route path="boutique" element={P('content.manage', <ShopAdmin />)} />
             <Route path="galerie" element={P('content.manage', <Gallery />)} />
             <Route path="messages" element={P('messages.send', <Messages />)} />
             <Route path="notifications" element={<Notifications />} />

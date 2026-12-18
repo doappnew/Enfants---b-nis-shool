@@ -24,7 +24,7 @@ const routes = listRoutes().filter((r) => r.path.startsWith('/api') || r.path ==
 // Routes volontairement publiques (le reste exige une session).
 const PUBLIC = [/^\/api\/(health|ready)$/, /^\/api\/public\//, /^\/api\/auth\/(login|register|forgot-password|reset-password|pi|logout)$/, /^\/validation-key\.txt$/];
 // Préfixes accessibles à un parent connecté (tout le reste lui est interdit).
-const PARENT_OK = [/^\/api\/(auth|public|family|notifications|messages)\b/, /^\/api\/students\/mine/, /^\/api\/applications\/mine/, /^\/api\/applications$/, /^\/api\/documents\//, /^\/api\/pi\//, /^\/api\/health/, /^\/api\/schools$/, /^\/api\/pedagogy\/calendar$/];
+const PARENT_OK = [/^\/api\/(auth|public|family|notifications|messages)\b/, /^\/api\/shop\/(catalog|orders|library|files)/, /^\/api\/students\/mine/, /^\/api\/applications\/mine/, /^\/api\/applications$/, /^\/api\/documents\//, /^\/api\/pi\//, /^\/api\/health/, /^\/api\/schools$/, /^\/api\/pedagogy\/calendar$/];
 
 let parent: Awaited<ReturnType<typeof login>>, teacher: Awaited<ReturnType<typeof login>>, comptable: Awaited<ReturnType<typeof login>>, adminB: Awaited<ReturnType<typeof login>>;
 beforeAll(async () => {

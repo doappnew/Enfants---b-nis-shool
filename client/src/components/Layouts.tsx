@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Banknote, Coins, Receipt, Wallet, BookOpenCheck, CalendarCheck, ClipboardCheck, FileBadge, Library, Bell, Building2, CalendarDays, ClipboardList, FileText, GraduationCap, Home, LayoutDashboard, Layers, LogOut, Menu, Newspaper, ScrollText, ShieldCheck, Users, X, Baby, Mail, Images, LayoutGrid, School, Route, UserRound, Phone } from 'lucide-react';
+import { Banknote, Coins, Receipt, Wallet, BookOpenCheck, CalendarCheck, ClipboardCheck, FileBadge, Library, Bell, Building2, CalendarDays, ClipboardList, FileText, GraduationCap, Home, LayoutDashboard, Layers, LogOut, Menu, Newspaper, ScrollText, ShieldCheck, Users, X, Baby, Mail, Images, LayoutGrid, School, Route, UserRound, Phone, ShoppingBag } from 'lucide-react';
 import { Logo } from './Logo';
 import { SPACE_HOME, useAuth } from '../lib/auth';
 import { t } from '../i18n';
@@ -10,11 +10,11 @@ import { Button } from './ui';
 export function PublicLayout() {
   const { me, space } = useAuth(); const dest = space ? SPACE_HOME[space] : '/'; const isStaff = space !== 'parent';
   const loc = useLocation();
-  const links: [string, string][] = [['/ecole', t('nav.about')], ['/enseignements', t('nav.levels')], ['/admission', 'Admission'], ['/vie-scolaire', 'Vie scolaire'], ['/contact', t('nav.contact')]];
+  const links: [string, string][] = [['/ecole', t('nav.about')], ['/enseignements', t('nav.levels')], ['/admission', 'Admission'], ['/boutique', 'Boutique'], ['/vie-scolaire', 'Vie scolaire'], ['/contact', t('nav.contact')]];
   const tabs: [string, string, ReactNode][] = [
     ['/', t('nav.home'), <Home key="h" className="h-5 w-5" />], ['/ecole', t('nav.about'), <School key="e" className="h-5 w-5" />],
     ['/enseignements', 'Cours', <Route key="p" className="h-5 w-5" />], ['/admission', 'Admission', <FileText key="a" className="h-5 w-5" />],
-    ['/vie-scolaire', 'Actualités', <Newspaper key="n" className="h-5 w-5" />],
+    ['/boutique', 'Boutique', <ShoppingBag key="b" className="h-5 w-5" />],
   ];
   const is = (to: string) => (to === '/' ? loc.pathname === '/' : loc.pathname === to || loc.pathname.startsWith(to + '/'));
   return (
@@ -148,6 +148,7 @@ export const AdminLayout = () => (
     { group: 'Finances', to: '/admin/caisse', label: 'Caisse', icon: <Banknote className={ic} />, perm: 'finance.read' },
     { group: 'Finances', to: '/admin/frais', label: 'Barème des frais', icon: <Coins className={ic} />, perm: 'finance.read' },
     { group: 'Communication', to: '/admin/actualites', label: 'Actualités', icon: <Newspaper className={ic} />, perm: 'content.manage' },
+    { group: 'Communication', to: '/admin/boutique', label: 'Boutique', icon: <ShoppingBag className={ic} />, perm: 'content.manage' },
     { group: 'Communication', to: '/admin/galerie', label: 'Galerie', icon: <Images className={ic} />, perm: 'content.manage' },
     { group: 'Communication', to: '/admin/messages', label: 'Messages', icon: <Mail className={ic} />, perm: 'messages.send', tab: true },
     { group: 'Communication', to: '/admin/notifications', label: 'Notifications', icon: <Bell className={ic} />, tab: true },
@@ -168,8 +169,9 @@ export const ParentLayout = () => (
   <Shell title="Espace parent" items={[
     { to: '/parent', label: 'Accueil', icon: <Home className={ic} />, end: true, tab: true },
     { to: '/parent/enfants', label: 'Mes enfants', icon: <Baby className={ic} />, tab: true },
-    { to: '/parent/inscriptions', label: 'Inscriptions', icon: <FileText className={ic} />, tab: true },
+    { to: '/parent/inscriptions', label: 'Inscriptions', icon: <FileText className={ic} /> },
     { to: '/parent/messages', label: 'Messages', icon: <Mail className={ic} />, tab: true },
+    { to: '/parent/boutique', label: 'Boutique', icon: <ShoppingBag className={ic} />, tab: true },
     { to: '/parent/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
     { to: '/parent/notifications', label: 'Notifications', icon: <Bell className={ic} /> },
   ]} />

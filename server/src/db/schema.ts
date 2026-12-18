@@ -576,3 +576,32 @@ export const observations = pgTable('observations', {
   visibleToParent: boolean('visible_to_parent').notNull().default(true),
   createdAt: createdAt(),
 }, (t) => [index('observations_enrollment').on(t.enrollmentId)]);
+
+/* ───────────── Boutique pédagogique (cours et guides d'accompagnement) ───────────── */
+export const shopProducts = pgTable('shop_products', {
+  id: id(),
+  schoolId: uuid('school_id').references(() => schools.id, { onDelete: 'cascade' }), // null = tout le réseau
+  levelCode: varchar('level_code', { length: 20 }), // null = tous les niveaux (ex. CM2, TLE)
+  kind: varchar('kind', { length: 20 }).notNull().default('COURS'),
+  title: text('title').notNull(),
+  description: text('description'),
+  price: integer('price').notNull(), // dans l'unité comptable de l'application (Pi en phase de test, FCFA ensuite)
+  active: boolean('active').notNull().default(true),
+  storageKey: text('storage_key').notNull(),
+  fileName: text('file_name').notNull(),
+  mimeType: varchar('mime_type', { length: 60 }).notNull().default('application/pdf'),
+  sizeBytes: integer('size_bytes').notNull().default(0),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('shop_products_level').on(t.levelCode, t.active)]);
+
+/** Un achat = une facture (même circuit de paiement, grand livre et reçus que les frais scolaires). L'accès au fichier suit le statut PAYEE de la facture. */
+export const shopPurchases = pgTable('shop_purchases', {
+  id: id(),
+  productId: uuid('product_id').notNull().references(() => shopProducts.id, { onDelete: 'restrict' }),
+  studentId: uuid('student_id').notNull().references(() => students.id, { onDelete: 'restrict' }),
+  invoiceId: uuid('invoice_id').notNull().unique().references(() => invoices.id, { onDelete: 'restrict' }),
+  buyerUserId: uuid('buyer_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('shop_purchases_student').on(t.studentId), index('shop_purchases_product').on(t.productId)]);

@@ -112,3 +112,6 @@ Les 5 sites, les niveaux, les filières et un barème de tarifs de **test en Pi*
 - **Vue réseau** (`/admin/reseau`) : tableau par établissement accessible (élèves, classes, enseignants, dossiers, facturé/encaissé/reste/retards si permission finance), et chiffres financiers réels sur le tableau de bord.
 - **Performances** : 27 index (migration `0006`), listes plafonnées.
 - **Production** : `/api/ready`, CI GitHub (types, tests, build, audit des dépendances), guide **docs/DEPLOIEMENT.md**.
+
+## Boutique d'accompagnement
+Cours et guides PDF par niveau (CI, CP…), ajoutés à tout moment par l'administration (`/admin/boutique`, permission `content.manage`). Catalogue public `/boutique` ; achat dans l'espace parent (`/parent/boutique`) : un achat crée une facture ordinaire (source `BOUTIQUE`) payable en Pi par le flux existant ; le PDF n'est téléchargeable que lorsque la facture est PAYEE (contrôle serveur, parent rattaché à l'enfant). Un produit déjà vendu est masqué, jamais supprimé. Stockage : `STORAGE_DIR/shop` — sur Render (disque éphémère), prévoir un disque persistant ou un stockage objet avant la production.
