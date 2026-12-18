@@ -3,11 +3,11 @@ import { Clock, Mail, MapPin, Navigation, Phone } from 'lucide-react';
 import { Block, PageHero } from '../../components/PublicUi';
 import { Button, Card, Empty, Loadable } from '../../components/ui';
 import { HOURS } from '../../lib/vitrine';
-import { useSchools } from '../../lib/publicData';
+import { useSchools, useUpcoming } from '../../lib/publicData';
 
 /** Onglet « Contact » : coordonnées, horaires et carte de chaque site. */
 export default function Contact() {
-  const schools = useSchools(); const list = schools.data?.schools ?? [];
+  const schools = useSchools(); const up = useUpcoming(); const list = schools.data?.schools ?? [];
   return (
     <>
       <PageHero image="/brand/slides/s5.webp" kicker="Contact" title="Venez nous rencontrer" text="Retrouvez chaque site, ses coordonnées, ses horaires et son plan d'accès." />
@@ -33,6 +33,7 @@ export default function Contact() {
             </div>
           )}
         </Loadable>
+        {!!up.data?.upcoming.length && <div className="mt-8 rounded-2xl border-2 border-dashed border-gold-500/70 bg-gold-100/50 p-5"><h2 className="font-bold text-navy-800">Nos prochains sites <span className="ml-1 rounded-full bg-gold-500 px-2 py-0.5 text-xs font-extrabold uppercase text-navy-900">À venir</span></h2><ul className="mt-3 grid gap-2 sm:grid-cols-3">{up.data.upcoming.map((n) => <li key={n} className="rounded-xl bg-white p-3 text-sm font-semibold text-navy-800 ring-1 ring-gold-500/50">{n}<span className="block text-xs font-bold uppercase text-gold-600">Ouverture à venir</span></li>)}</ul></div>}
         <div className="hero-bg mt-10 rounded-3xl p-8 text-center text-white">
           <h2 className="text-2xl font-extrabold">Une question sur l'inscription ?</h2>
           <p className="mx-auto mt-2 max-w-xl text-navy-100">Tout est expliqué étape par étape, et vous pouvez écrire à l'école depuis votre espace parent.</p>

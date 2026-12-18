@@ -59,7 +59,7 @@ export default function School() {
             {list.map((s) => <Card key={s.id} className="card-lift"><h3 className="flex items-center gap-2 text-lg font-bold text-navy-800"><Building className="h-5 w-5 text-gold-600" />{s.name}</h3>{(s.address || s.city) && <p className="mt-2 flex gap-2 text-slate-600"><MapPin className="h-5 w-5 shrink-0" />{[s.address, s.city].filter(Boolean).join(', ')}</p>}</Card>)}
             {!list.length && <p className="text-slate-500">Les sites seront affichés prochainement.</p>}
           </div>
-          {!!up.data?.upcoming.length && <div className="mt-5 rounded-2xl border-2 border-dashed border-gold-500/70 bg-gold-100/50 p-5"><h3 className="font-bold text-navy-800">Prochaines ouvertures</h3><ul className="mt-2 flex flex-wrap gap-2">{up.data.upcoming.map((n) => <li key={n} className="rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-navy-800 ring-1 ring-gold-500/50">{n}</li>)}</ul></div>}
+          {!!up.data?.upcoming.length && <div className="mt-5 rounded-2xl border-2 border-dashed border-gold-500/70 bg-gold-100/50 p-5"><h3 className="font-bold text-navy-800">Prochaines ouvertures <span className="ml-1 rounded-full bg-gold-500 px-2 py-0.5 text-xs font-extrabold uppercase text-navy-900">À venir</span></h3><ul className="mt-2 flex flex-wrap gap-2">{up.data.upcoming.map((n) => <li key={n} className="rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-navy-800 ring-1 ring-gold-500/50">{n} <span className="text-xs font-bold uppercase text-gold-600">· à venir</span></li>)}</ul></div>}
           <p className="mt-4"><Link to="/contact" className="font-bold text-navy-800 underline">Coordonnées et plans d'accès</Link></p>
         </Loadable>
       </Block>
