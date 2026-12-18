@@ -85,7 +85,7 @@ describe('en-têtes et configuration', () => {
   it('en-têtes de sécurité, pas de fuite de technologie ni de trace', async () => {
     const r = await request(app).get('/api/public/schools');
     expect(r.headers['x-powered-by']).toBeUndefined(); expect(r.headers['x-content-type-options']).toBe('nosniff'); expect(r.headers['strict-transport-security']).toBeDefined();
-    expect(r.headers['x-frame-options']).toBeDefined(); expect(r.headers['content-security-policy']).toBeDefined();
+    const csp = String(r.headers['content-security-policy']); expect(csp).toMatch(/frame-ancestors 'self'/); expect(csp).toMatch(/script-src 'self' https:\/\/sdk\.minepi\.com/); expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
     const e = await request(app).post('/api/auth/login').set('Content-Type', 'application/json').send('{"email": ');
     expect(e.status).toBeLessThan(500); expect(JSON.stringify(e.body)).not.toMatch(/at .*\.ts|node_modules|SyntaxError/);
   });
