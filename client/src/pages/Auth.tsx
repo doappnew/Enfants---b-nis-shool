@@ -148,6 +148,8 @@ export function Privacy() {
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-12 text-slate-700">
       <h1 className="text-3xl font-extrabold text-navy-800">Politique de confidentialité</h1>
       <Alert kind="info">Ce texte est un modèle de travail. Il doit être relu et validé par la direction (et un conseil juridique) avant la mise en production, notamment au regard de la loi béninoise sur la protection des données personnelles.</Alert>
+      <h2 className="text-xl font-bold text-navy-800">Responsable du traitement</h2>
+      <p>L'application « ENFANTS BÉNIS Schools » est éditée et exploitée par le promoteur du Complexe scolaire Enfants Bénis, <b>DAAVO SEHO FRANCOIS</b> (Bénin). Pour toute question sur vos données, contactez l'établissement via la page Contact.</p>
       <h2 className="text-xl font-bold text-navy-800">Données concernées</h2>
       <p>Nous traitons les informations des parents (identité, coordonnées), des élèves (identité, scolarité, présences, résultats) et des paiements, uniquement pour la gestion de la scolarité et la communication avec les familles.</p>
       <h2 className="text-xl font-bold text-navy-800">Confidentialité des dossiers d'enfants</h2>
@@ -167,6 +169,8 @@ export function Terms() {
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-12 text-slate-700">
       <h1 className="text-3xl font-extrabold text-navy-800">Conditions d'utilisation</h1>
       <Alert kind="info">Ce texte est un modèle de travail. Il doit être relu et validé par la direction et un conseil juridique avant la mise en production.</Alert>
+      <h2 className="text-xl font-bold text-navy-800">Éditeur</h2>
+      <p>Cette application est éditée par le promoteur du Complexe scolaire Enfants Bénis, <b>DAAVO SEHO FRANCOIS</b> (Bénin).</p>
       <h2 className="text-xl font-bold text-navy-800">Usage</h2>
       <p>Cet espace permet aux parents de suivre la scolarité de leurs enfants, de consulter les résultats et de régler les frais de scolarité. Chaque parent ne consulte que les dossiers de ses propres enfants.</p>
       <h2 className="text-xl font-bold text-navy-800">Paiements en Pi</h2>
