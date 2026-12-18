@@ -34,6 +34,13 @@ describe('Connexion uniquement par Pi', () => {
     expect(r.status).toBe(200); expect(r.body.user.role).toBe('SECRETAIRE'); expect(r.body.user.id).toBe(c.body.user.id);
     const [u] = await db.select().from(schema.users).where(eq(schema.users.id, c.body.user.id)); expect(u.piUid).toBe('uid-awa'); expect(u.passwordHash).toBeNull();
   });
+  it("la connexion Pi renvoie un jeton de session utilisable sans cookie (Pi Browser)", async () => {
+    mock.addUser('tok-tkn-00000000003', 'uid-tkn', 'Pionnier3');
+    const r = await request(app).post('/api/auth/pi').send({ accessToken: 'tok-tkn-00000000003' });
+    expect(typeof r.body.sessionToken).toBe('string');
+    const me = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${r.body.sessionToken}`);
+    expect(me.status).toBe(200); expect(me.body.user.id).toBe(r.body.user.id);
+  });
   it("un inconnu qui se connecte avec Pi devient seulement parent", async () => {
     mock.addUser('tok-new-00000000002', 'uid-new', 'Inconnu1');
     const r = await request(app).post('/api/auth/pi').send({ accessToken: 'tok-new-00000000002' });

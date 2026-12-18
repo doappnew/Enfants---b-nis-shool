@@ -19,7 +19,9 @@ const email = z.string().trim().toLowerCase().email('adresse e-mail invalide').m
 const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', 10);
 
 const cookieOpts = {
-  httpOnly: true, secure: config.isProd, sameSite: 'lax' as const,
+  // En production : SameSite=None (+ Secure) car le Pi Browser peut afficher l'application dans un cadre d'un autre domaine (pinet.com), où un cookie « Lax » est ignoré.
+  // Les écritures restent protégées par originCheck ; en plus, le client Pi garde un jeton de session (en-tête Authorization).
+  httpOnly: true, secure: config.isProd, sameSite: (config.isProd ? 'none' : 'lax') as 'none' | 'lax',
   maxAge: config.sessionTtlHours * 3600 * 1000, path: '/',
 };
 
@@ -189,9 +191,9 @@ authRouter.post('/pi', piAllowed, loginLimiter(30), ah(async (req, res) => {
   }
   if (!u.active) throw new HttpError(403, "Ce compte est désactivé. Contactez l'établissement.", 'DISABLED');
   if (u.role !== 'PARENT' && config.appSurface === 'pi') throw new HttpError(403, "Cette application est réservée aux parents.", 'PARENTS_ONLY');
-  await startSession(req, res, u.id);
+  const sessionToken = await startSession(req, res, u.id);
   await audit(req, created ? 'auth.pi_register' : 'auth.pi_login', { userId: u.id, entity: 'user', entityId: u.id, schoolId: u.schoolId });
-  res.status(created ? 201 : 200).json({ user: { ...publicUser(u), piUsername: u.piUsername, needsProfile: u.role === 'PARENT' && !u.firstName } });
+  res.status(created ? 201 : 200).json({ user: { ...publicUser(u), piUsername: u.piUsername, needsProfile: u.role === 'PARENT' && !u.firstName }, sessionToken });
 }));
 
 /** Rattache un compte Pi à un compte existant (parent déjà inscrit par e-mail avant la mise en place de Pi). */

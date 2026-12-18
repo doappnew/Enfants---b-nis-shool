@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { api, errMsg } from '../lib/api';
+import { api, errMsg, setSessionToken } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Alert, Button, Card, Field, Input } from '../components/ui';
 import { Logo } from '../components/Logo';
@@ -28,7 +28,7 @@ export function Login() {
   if (!cfg) return <Frame title={t('auth.loginTitle')}><p className="text-sm text-slate-500">Chargement…</p></Frame>;
   const piLogin = async () => {
     setErr(''); setPiBusy(true);
-    try { const accessToken = await piAuthenticate(cfg); await api('/auth/pi', { body: { accessToken } }); await refresh(); nav('/'); }
+    try { const accessToken = await piAuthenticate(cfg); const r = await api<{ sessionToken?: string }>('/auth/pi', { body: { accessToken } }); setSessionToken(r.sessionToken ?? null); await refresh(); nav('/'); }
     catch (x) {
       // Diagnostic (sans jeton) : aide à distinguer un refus du SDK Pi d'une erreur serveur.
       const raw = x instanceof Error ? x.message : typeof x === 'object' ? JSON.stringify(x).slice(0, 160) : String(x);
