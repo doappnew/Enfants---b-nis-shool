@@ -37,16 +37,14 @@ export function createApp() {
   const app = express();
   app.set('trust proxy', config.isProd ? 1 : false);
   app.disable('x-powered-by');
-  // CSP : le SDK Pi (sdk.minepi.com) et la carte OpenStreetMap doivent pouvoir se charger ; le bac à sable Pi peut intégrer l'application.
+  // CSP et en-têtes cross-origin désactivés pour le diagnostic de la connexion Pi.
+  // À rétablir avec une CSP validée dans le Pi Browser avant l'ouverture au public.
   app.use(helmet({
-    contentSecurityPolicy: { useDefaults: true, directives: {
-      'script-src': ["'self'", 'https://sdk.minepi.com'],
-      'connect-src': ["'self'", 'https://api.minepi.com', 'https://*.minepi.com'],
-      'frame-src': ["'self'", 'https://www.openstreetmap.org', 'https://*.minepi.com'],
-      'frame-ancestors': ["'self'", 'https://*.minepi.com', 'https://*.pinet.com'],
-      'img-src': ["'self'", 'data:', 'blob:', 'https:'],
-    } },
-    frameguard: false, // remplacé par frame-ancestors ci-dessus
+    contentSecurityPolicy: false,
+    frameguard: false,
+    crossOriginEmbedderPolicy: false,
+    crossOriginOpenerPolicy: false,
+    crossOriginResourcePolicy: false,
   }));
   app.use(cors({ origin: config.clientOrigins, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
