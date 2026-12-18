@@ -5,10 +5,11 @@ import { Logo } from './Logo';
 import { SPACE_HOME, useAuth } from '../lib/auth';
 import { t } from '../i18n';
 import { Button } from './ui';
+import { UserBell, useHideOnScroll } from './Chrome';
 
 /** Site public : en-tête sur ordinateur, barre d'onglets en bas sur téléphone. */
 export function PublicLayout() {
-  const { me, space } = useAuth(); const dest = space ? SPACE_HOME[space] : '/'; const isStaff = space !== 'parent';
+  const { me, space } = useAuth(); const hide = useHideOnScroll(); const dest = space ? SPACE_HOME[space] : '/'; const isStaff = space !== 'parent';
   const loc = useLocation();
   const links: [string, string][] = [['/ecole', t('nav.about')], ['/enseignements', t('nav.levels')], ['/admission', 'Admission'], ['/boutique', 'Boutique'], ['/vie-scolaire', 'Vie scolaire'], ['/contact', t('nav.contact')]];
   const tabs: [string, string, ReactNode][] = [
@@ -20,21 +21,20 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-1.5 lg:py-2.5">
           <Link to="/" aria-label="Accueil"><Logo compact /></Link>
           <nav className="hidden items-center gap-6 lg:flex" aria-label="Navigation principale">
             {links.map(([h, l]) => <NavLink key={h} to={h} className={({ isActive }) => `border-b-2 py-1 font-semibold transition ${isActive ? 'border-gold-500 text-navy-800' : 'border-transparent text-slate-600 hover:text-navy-700'}`}>{l}</NavLink>)}
           </nav>
           <div className="flex items-center gap-2">
-            <Link to="/contact" className="rounded-full p-2.5 text-navy-800 ring-1 ring-slate-200 lg:hidden" aria-label="Contact"><Phone className="h-5 w-5" /></Link>
-            {me ? <Link to={dest}><Button size="sm">{isStaff ? t('nav.admin') : t('nav.parentSpace')}</Button></Link> : <>
+            {me ? <><UserBell /><Link to={dest} className="hidden lg:block"><Button size="sm">{isStaff ? t('nav.admin') : t('nav.parentSpace')}</Button></Link></> : <>
               <Link to="/connexion" className="hidden font-semibold text-navy-800 sm:block">{t('nav.login')}</Link>
-              <Link to="/connexion" className="rounded-full bg-navy-800 px-4 py-2 text-sm font-bold text-white sm:hidden">{t('nav.login')}</Link>
+              <Link to="/connexion" className="rounded-full bg-navy-800 px-3 py-1.5 text-xs font-bold text-white sm:hidden">{t('nav.login')}</Link>
               <Link to="/inscription" className="hidden sm:block"><Button variant="gold" size="sm">{t('nav.register')}</Button></Link></>}
           </div>
         </div>
       </header>
-      <main className="flex-1 pb-20 md:pb-0"><Outlet /></main>
+      <main className="flex-1 pb-14 md:pb-0"><Outlet /></main>
       <footer className="bg-navy-900 pb-24 pt-10 text-sm text-navy-200 md:pb-10">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 md:grid-cols-3">
           <div><Logo light /><p className="mt-3 max-w-xs">Apprendre · Grandir · Réussir. Du maternel au secondaire, technique et professionnel.</p></div>
@@ -42,12 +42,12 @@ export function PublicLayout() {
           <p>© {new Date().getFullYear()} ENFANTS BÉNIS Schools — Bénin<br /><Link className="underline" to="/confidentialite">Politique de confidentialité</Link> · <Link className="underline" to="/conditions">Conditions</Link></p>
         </div>
       </footer>
-      <nav aria-label="Onglets" className="tabbar safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden">
+      <nav aria-label="Onglets" className={`tabbar safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur transition-transform duration-300 md:hidden ${hide ? 'translate-y-full' : ''}`}>
         <ul className="grid grid-cols-5">
           {tabs.map(([to, label, icon]) => {
             const active = is(to);
-            return <li key={to}><Link to={to} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${active ? 'text-navy-800' : 'text-slate-500'}`}>
-              <span className={`rounded-full px-4 py-1 transition ${active ? 'bg-gold-100 text-navy-800' : ''}`}>{icon}</span>{label}</Link></li>;
+            return <li key={to}><Link to={to} className={`flex flex-col items-center gap-0 py-1 text-[10px] font-semibold ${active ? 'text-navy-800' : 'text-slate-500'}`}>
+              <span className={`rounded-full px-3 py-0.5 transition ${active ? 'bg-gold-100 text-navy-800' : ''}`}>{icon}</span>{label}</Link></li>;
           })}
         </ul>
       </nav>
@@ -60,7 +60,7 @@ type Item = { to: string; label: string; icon: ReactNode; end?: boolean; perm?: 
 /** Espace connecté : menu latéral groupé (ordinateur) + onglets du bas et menu « Plus » (téléphone). */
 function Shell({ items, title, children }: { items: Item[]; title: string; children?: ReactNode }) {
   const { me, logout, can, space } = useAuth();
-  const nav = useNavigate();
+  const nav = useNavigate(); const hide = useHideOnScroll();
   const [open, setOpen] = useState(false);
   const visible = items.filter((i) => !i.perm || can(i.perm));
   const tabs = visible.filter((i) => i.tab).slice(0, 4);
@@ -94,25 +94,22 @@ function Shell({ items, title, children }: { items: Item[]; title: string; child
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 py-2.5 backdrop-blur-md">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-3 py-1.5 backdrop-blur-md lg:px-4 lg:py-2.5">
           <Link to="/" className="lg:hidden" aria-label="Accueil"><Logo compact /></Link>
           <span className="hidden text-lg font-bold text-navy-800 lg:block">{title}</span>
-          <div className="flex items-center gap-2">
-            <NavLink to={`${SPACE_HOME[space ?? 'parent']}/notifications`} className="rounded-full p-2.5 text-navy-800 ring-1 ring-slate-200 hover:bg-slate-50" aria-label="Notifications"><Bell className="h-5 w-5" /></NavLink>
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-navy-800 font-bold text-white lg:hidden" aria-hidden>{initials}</span>
-          </div>
+          <UserBell />
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 pb-28 sm:p-6 lg:pb-6">{children ?? <Outlet />}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 p-4 pb-20 sm:p-6 lg:pb-6">{children ?? <Outlet />}</main>
       </div>
 
-      <nav aria-label="Onglets" className="tabbar safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden">
+      <nav aria-label="Onglets" className={`tabbar safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur transition-transform duration-300 lg:hidden ${hide ? 'translate-y-full' : ''}`}>
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
           {tabs.map((i) => (
-            <li key={i.to}><NavLink to={i.to} end={i.end} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${isActive ? 'text-navy-800' : 'text-slate-500'}`}>
-              {({ isActive }) => <><span className={`rounded-full px-4 py-1 transition ${isActive ? 'bg-gold-100' : ''}`}>{i.icon}</span>{i.label.split(' ')[0]}</>}
+            <li key={i.to}><NavLink to={i.to} end={i.end} className={({ isActive }) => `flex flex-col items-center gap-0 py-1 text-[10px] font-semibold ${isActive ? 'text-navy-800' : 'text-slate-500'}`}>
+              {({ isActive }) => <><span className={`rounded-full px-3 py-0.5 transition ${isActive ? 'bg-gold-100' : ''}`}>{i.icon}</span>{i.label.split(' ')[0]}</>}
             </NavLink></li>
           ))}
-          <li><button onClick={() => setOpen(true)} className="flex w-full flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-slate-500"><span className="px-4 py-1"><LayoutGrid className="h-5 w-5" /></span>Plus</button></li>
+          <li><button onClick={() => setOpen(true)} className="flex w-full flex-col items-center gap-0.5 py-1 text-[10px] font-semibold text-slate-500"><span className="px-3 py-0.5"><LayoutGrid className="h-5 w-5" /></span>Plus</button></li>
         </ul>
       </nav>
 
