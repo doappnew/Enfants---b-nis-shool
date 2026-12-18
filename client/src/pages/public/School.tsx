@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Building, Calculator, CalendarDays, Clock, HeartHandshake, Landmark, MapPin, Sparkles, UserCog } from 'lucide-react';
+import { Building, Calculator, CalendarDays, Clock, GraduationCap, HeartHandshake, Landmark, MapPin, ShieldCheck, Sparkles, UserCog } from 'lucide-react';
 import { Block, PageHero } from '../../components/PublicUi';
 import { Card, Loadable } from '../../components/ui';
 import { DEFAULT_VALUES, HOURS, MISSION, OPERATING, ORDERS } from '../../lib/vitrine';
@@ -15,7 +15,7 @@ export default function School() {
       <Block title="Notre établissement">
         <div className="grid gap-6 md:grid-cols-3">
           <Card className="md:col-span-2">
-            <p className="whitespace-pre-line text-slate-700">{main?.vitrine.history || "Le Complexe scolaire Enfants Bénis accompagne les élèves de la maternelle au secondaire, en passant par l'enseignement technique et la formation professionnelle. Il compte aujourd'hui deux sites en activité et prépare l'ouverture de trois autres."}</p>
+            <p className="whitespace-pre-line text-slate-700">{main?.vitrine.history || "Le Complexe scolaire Enfants Bénis accompagne les élèves de la maternelle aux cours primaire, secondaire d'enseignement général ou technique et professionnel. L'école forme en anglais, c'est-à-dire en bilingue (français–anglais), dès la maternelle. Il compte aujourd'hui deux sites en activité et prépare l'ouverture de trois autres."}</p>
             {main?.vitrine.infrastructure && <><h3 className="mb-2 mt-5 font-bold text-navy-800">Infrastructures</h3><p className="whitespace-pre-line text-slate-700">{main.vitrine.infrastructure}</p></>}
             <div className="mt-5 flex flex-wrap gap-2">{ORDERS.map((o) => <Link key={o.slug} to={`/enseignements/${o.slug}`} className="rounded-full bg-navy-50 px-3 py-1.5 text-sm font-semibold text-navy-800 hover:bg-gold-100">{o.title}</Link>)}</div>
           </Card>
@@ -46,7 +46,7 @@ export default function School() {
 
       <Block kicker="Organisation" title="Une administration claire à chaque niveau">
         <div className="grid gap-4 md:grid-cols-3">
-          {[[Landmark, 'Direction', "Pilote l'établissement, valide les bulletins, accorde remises et moratoires."], [UserCog, 'Secrétariat', "Accueille les familles, examine les dossiers d'inscription, tient les listes de classes."], [Calculator, 'Bureau comptable', 'Facture, encaisse, délivre les reçus et suit la situation financière de chaque élève.']].map(([I, t, d]) => {
+          {[[Landmark, 'Direction', "Pilote l'établissement, valide les bulletins, veille au bon fonctionnement de l'école et représente l'école au devant des structures administratives."], [GraduationCap, 'Censorat', "Le Censorat (ou Direction des études) établit les emplois du temps, recrute les enseignants, attribue les cours et assure l'effectivité des cours aux apprenants."], [ShieldCheck, 'Surveillance', "Le surveillant veille à la discipline et à la sécurité des apprenants dans l'enceinte de l'école."], [UserCog, 'Secrétariat', "Accueille et assure les correspondances avec les familles, examine les dossiers d'inscription, tient les listes de classes."], [Calculator, 'Bureau comptable', 'Facture, encaisse, délivre les reçus et suit la situation financière de chaque élève.']].map(([I, t, d]) => {
             const Icon = I as typeof Landmark; return <Card key={t as string} className="card-lift"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-navy-800 text-gold-400"><Icon className="h-6 w-6" /></span><h3 className="mt-3 text-lg font-bold text-navy-800">{t as string}</h3><p className="mt-1 text-slate-600">{d as string}</p></Card>;
           })}
         </div>
