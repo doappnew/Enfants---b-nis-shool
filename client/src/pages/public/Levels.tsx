@@ -23,7 +23,7 @@ export function LevelPhoto({ o, tall = false }: { o: Order; tall?: boolean }) {
 export function LevelsIndex() {
   return (
     <>
-      <PageHero kicker="Enseignements" title="De la maternelle au métier : cinq parcours" text="Choisissez un parcours pour découvrir ses niveaux, ses horaires, son organisation et ses frais." />
+      <PageHero image="/brand/slides/s4.webp" kicker="Enseignements" title="De la maternelle au métier : cinq parcours" text="Choisissez un parcours pour découvrir ses niveaux, ses horaires, son organisation et ses frais." />
       <Block>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {ORDERS.map((o) => (

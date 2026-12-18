@@ -4,11 +4,11 @@ import type { ReactNode } from 'react';
 import { fmtMoney, unitName } from '../lib/api';
 import { KIND_LABEL, KIND_ORDER } from '../lib/vitrine';
 
-export function PageHero({ kicker, title, text, back, children }: { kicker: string; title: string; text?: string; back?: [string, string]; children?: ReactNode }) {
+export function PageHero({ kicker, title, text, back, children, image }: { kicker: string; title: string; text?: string; back?: [string, string]; children?: ReactNode; image?: string }) {
   return (
-    <section className="hero-bg relative overflow-hidden text-white">
-      <div className="dots absolute inset-0 opacity-60" aria-hidden />
-      <div className="relative mx-auto max-w-6xl px-4 py-9 md:py-14">
+    <section className="hero-bg relative isolate overflow-hidden text-white">
+      {image ? <><img src={image} alt="" aria-hidden className="kenburns absolute inset-0 -z-10 h-full w-full object-cover" /><div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-900/95 via-navy-900/55 to-navy-900/10 lg:bg-gradient-to-r lg:from-navy-900/90 lg:via-navy-900/55 lg:to-transparent" aria-hidden /></> : <div className="dots absolute inset-0 opacity-60" aria-hidden />}
+      <div className={`relative mx-auto max-w-6xl px-4 ${image ? 'flex min-h-[260px] flex-col justify-end py-8 md:min-h-[340px] md:py-12' : 'py-9 md:py-14'}`}>
         {back && <Link to={back[0]} className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-gold-400"><ChevronLeft className="h-4 w-4" />{back[1]}</Link>}
         <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold-400">{kicker}</p>
         <h1 className="mt-2 max-w-3xl text-3xl font-extrabold leading-tight sm:text-4xl md:text-5xl">{title}</h1>

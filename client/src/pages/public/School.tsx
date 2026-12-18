@@ -11,7 +11,7 @@ export default function School() {
   const list = schools.data?.schools ?? []; const main = list[0];
   return (
     <>
-      <PageHero kicker="L'école" title="Un complexe scolaire au service de la communauté" text={MISSION} />
+      <PageHero image="/brand/slides/s1.webp" kicker="L'école" title="Un complexe scolaire au service de la communauté" text={MISSION} />
       <Block title="Notre établissement">
         <div className="grid gap-6 md:grid-cols-3">
           <Card className="md:col-span-2">

@@ -21,7 +21,7 @@ export default function Library() {
   const chip = (on: boolean) => `min-h-[40px] shrink-0 rounded-full px-4 text-sm font-semibold ${on ? 'bg-navy-800 text-white' : 'bg-white text-navy-800 ring-1 ring-slate-200'}`;
   return (
     <>
-      <PageHero kicker="Espace d'accompagnement" title="Bibliothèque" text="Cours et guides d'accompagnement, classe par classe et niveau par niveau, pour aider votre enfant à la maison. Documents numériques téléchargeables après paiement." />
+      <PageHero kicker="Espace d'accompagnement" title="Bibliothèque" image="/brand/library.webp" text="Cours et guides d'accompagnement, classe par classe et niveau par niveau, pour aider votre enfant à la maison. Documents numériques téléchargeables après paiement." />
       <Block>
         <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
           <button className={chip(order === 'ALL')} onClick={() => { setOrder('ALL'); setLevel('ALL'); }}>Tous</button>

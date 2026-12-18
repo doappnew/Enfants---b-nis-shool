@@ -13,7 +13,7 @@ export default function Admission() {
   const o = ORDERS.find((x) => x.slug === tab)!;
   return (
     <>
-      <PageHero kicker="Admission" title="Inscrire votre enfant, pas à pas" text="Tout se fait depuis l'application : vous préparez quelques informations, vous déposez la demande, l'école vous répond.">
+      <PageHero image="/brand/slides/s2.webp" kicker="Admission" title="Inscrire votre enfant, pas à pas" text="Tout se fait depuis l'application : vous préparez quelques informations, vous déposez la demande, l'école vous répond.">
         <div className="flex flex-wrap gap-3"><Link to="/inscription"><Button variant="gold">Commencer l'inscription</Button></Link><Link to="/connexion"><Button variant="ghost">J'ai déjà un compte</Button></Link></div>
       </PageHero>
 

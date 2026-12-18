@@ -30,7 +30,7 @@ export default function Life() {
   const by = (k: string) => (anns.data?.announcements ?? []).filter((a) => a.kind === k);
   return (
     <>
-      <PageHero kicker="Vie scolaire" title="Ce qui se passe à Enfants Bénis" text="Actualités, événements, résultats et photos : la vie de l'école, publiée par la direction.">
+      <PageHero image="/brand/slides/s3.webp" kicker="Vie scolaire" title="Ce qui se passe à Enfants Bénis" text="Actualités, événements, résultats et photos : la vie de l'école, publiée par la direction.">
         <div className="flex flex-wrap gap-2 text-sm font-bold">{[['#actus', 'Actualités'], ['#events', 'Événements'], ['#resultats', 'Résultats'], ['#galerie', 'Galerie']].map(([h, l]) => <a key={h} href={h} className="rounded-full bg-white/10 px-4 py-2 ring-1 ring-white/20 hover:bg-white/20">{l}</a>)}</div>
       </PageHero>
       <Loadable loading={anns.loading} error={anns.error} retry={anns.reload}>

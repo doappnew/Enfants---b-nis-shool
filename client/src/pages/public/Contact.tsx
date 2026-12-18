@@ -10,7 +10,7 @@ export default function Contact() {
   const schools = useSchools(); const list = schools.data?.schools ?? [];
   return (
     <>
-      <PageHero kicker="Contact" title="Venez nous rencontrer" text="Retrouvez chaque site, ses coordonnées, ses horaires et son plan d'accès." />
+      <PageHero image="/brand/slides/s5.webp" kicker="Contact" title="Venez nous rencontrer" text="Retrouvez chaque site, ses coordonnées, ses horaires et son plan d'accès." />
       <Block>
         <Loadable loading={schools.loading} error={schools.error} retry={schools.reload}>
           {!list.length ? <Empty>Les coordonnées seront publiées prochainement.</Empty> : (

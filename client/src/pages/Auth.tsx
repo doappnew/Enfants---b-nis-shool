@@ -9,10 +9,12 @@ import { piAuthenticate, usePublicConfig } from '../lib/pi';
 
 function Frame({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-[80vh] items-center justify-center px-4 py-10">
+    <div className="relative isolate flex min-h-[85vh] items-center justify-center overflow-hidden px-4 py-8">
+      <img src="/brand/slides/s2.webp" alt="" aria-hidden className="kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-navy-900/85 via-navy-900/70 to-navy-900/90" aria-hidden />
       <div className="w-full max-w-md">
-        <div className="mb-6 flex justify-center"><Link to="/"><Logo /></Link></div>
-        <Card className="rise !p-7"><h1 className="mb-5 text-2xl font-extrabold text-navy-800">{title}</h1>{children}</Card>
+        <div className="mb-5 flex justify-center rounded-2xl bg-white/95 px-4 py-2 shadow-lg backdrop-blur"><Link to="/"><Logo /></Link></div>
+        <Card className="rise !p-7 shadow-xl"><h1 className="mb-5 text-2xl font-extrabold text-navy-800">{title}</h1>{children}</Card>
       </div>
     </div>
   );
