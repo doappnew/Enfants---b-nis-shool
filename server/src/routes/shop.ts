@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
+import { persist, readStored, removeStored } from '../lib/storage.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,7 +27,7 @@ fs.mkdirSync(dir, { recursive: true });
 const upload = multer({ storage: multer.diskStorage({ destination: dir, filename: (_r, _f, cb) => cb(null, crypto.randomUUID()) }), limits: { fileSize: 25 * 1024 * 1024, files: 1 },
   fileFilter: (_r, f, cb) => (f.mimetype === 'application/pdf' ? cb(null, true) : cb(badRequest('Seuls les fichiers PDF sont acceptés (25 Mo maximum).'))) });
 const isPdf = (file: string) => { const fd = fs.openSync(file, 'r'); try { const b = Buffer.alloc(5); fs.readSync(fd, b, 0, 5, 0); return b.toString() === '%PDF-'; } finally { fs.closeSync(fd); } };
-const rm = (key: string) => fs.promises.unlink(path.join(dir, path.basename(key))).catch(() => undefined);
+const rm = (key: string) => removeStored('shop', key);
 
 const P = schema.shopProducts, PU = schema.shopPurchases, I = schema.invoices;
 const KINDS = ['COURS', 'GUIDE', 'EXERCICES', 'ANNALES', 'AUTRE'] as const;
@@ -117,9 +118,9 @@ async function sendFile(res: import('express').Response, p: typeof P.$inferSelec
   if (p.storageKey.startsWith('sample-')) { // guide d'exemple : généré à la demande
     res.setHeader('Content-Disposition', `attachment; filename="${name}"`); return void res.send(await samplePdf(p.title, levelName(p.levelCode)));
   }
-  const file = path.join(dir, path.basename(p.storageKey));
-  if (!fs.existsSync(file)) throw notFound('Fichier introuvable : il doit être réimporté par l\'administration.');
-  res.download(file, name);
+  const buf = await readStored('shop', p.storageKey);
+  if (!buf) throw notFound('Fichier introuvable : il doit être réimporté par l\'administration.');
+  res.setHeader('Content-Disposition', `attachment; filename="${name}"`); res.end(buf);
 }
 shopRouter.get('/files/:id', ah(async (req, res) => {
   const { id } = parse(z.object({ id: uuid }), req.params);
@@ -157,6 +158,7 @@ shopRouter.post('/admin/products', adminOnly, upload.single('file'), ah(async (r
     if (!isPdf(file.path)) throw badRequest("Ce fichier n'est pas un PDF valide.");
     const d = parse(body, { ...req.body, levelCode: nullish(req.body.levelCode), schoolId: nullish(req.body.schoolId) });
     if (d.schoolId) assertSchool(req.user!, d.schoolId); else if (req.user!.schoolIds !== null) throw forbidden("Choisissez l'établissement concerné.");
+    await persist('shop', file.filename, 'application/pdf');
     const [p] = await db.insert(P).values({ schoolId: d.schoolId ?? null, levelCode: d.levelCode ?? null, kind: d.kind, title: d.title, description: d.description || null, price: d.price, active: d.active,
       storageKey: file.filename, fileName: file.originalname.slice(0, 200), sizeBytes: file.size, createdBy: req.user!.id }).returning();
     await audit(req, 'shop.product.create', { entity: 'shop_product', entityId: p.id, schoolId: p.schoolId, details: { title: p.title, price: p.price, level: p.levelCode } });
@@ -180,6 +182,7 @@ shopRouter.post('/admin/products/:id/file', adminOnly, upload.single('file'), ah
     const { id } = parse(z.object({ id: uuid }), req.params);
     const [cur] = await db.select().from(P).where(eq(P.id, id)); if (!cur) throw notFound('Document introuvable.'); scope(req.user!, cur);
     if (!isPdf(file.path)) throw badRequest("Ce fichier n'est pas un PDF valide.");
+    await persist('shop', file.filename, 'application/pdf');
     await db.update(P).set({ storageKey: file.filename, fileName: file.originalname.slice(0, 200), sizeBytes: file.size, updatedAt: new Date() }).where(eq(P.id, id));
     if (!cur.storageKey.startsWith('sample-')) await rm(cur.storageKey);
     await audit(req, 'shop.product.file', { entity: 'shop_product', entityId: id, schoolId: cur.schoolId });

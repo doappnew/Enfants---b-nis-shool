@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
+import { persist, readStored, removeStored } from '../lib/storage.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,6 +52,7 @@ documentsRouter.post('/', (req, res, next) => {
     if (!MAGIC[file.mimetype](head)) throw badRequest('Le contenu du fichier ne correspond pas à son format.');
     const [app] = await db.select().from(schema.applications).where(eq(schema.applications.id, d.applicationId));
     if (!app || !(await canUse(req.user!, app))) throw notFound('Demande introuvable.');
+    await persist('documents', file.filename, file.mimetype);
     const [doc] = await db.insert(schema.documents).values({
       schoolId: app.schoolId, ownerStudentId: app.studentId, applicationId: app.id, kind: d.kind,
       originalName: path.basename(file.originalname).slice(0, 200), storageKey: file.filename, mimeType: file.mimetype,
@@ -80,7 +82,9 @@ documentsRouter.get('/:id/download', ah(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(doc.originalName)}`);
   res.setHeader('Cache-Control', 'private, no-store');
-  fs.createReadStream(path.join(dir, doc.storageKey)).on('error', () => res.status(404).end()).pipe(res);
+  const buf = await readStored('documents', doc.storageKey);
+  if (!buf) throw notFound('Fichier introuvable.');
+  res.end(buf);
 }));
 
 documentsRouter.delete('/:id', ah(async (req, res) => {
@@ -90,7 +94,7 @@ documentsRouter.delete('/:id', ah(async (req, res) => {
   if (!app || !(await canUse(req.user!, app))) throw notFound('Document introuvable.');
   if (req.user!.role === 'PARENT' && !['BROUILLON', 'DOCUMENTS_REQUIS'].includes(app.status)) throw forbidden('Le dossier est en cours de traitement.');
   await db.delete(schema.documents).where(and(eq(schema.documents.id, doc.id)));
-  await fs.promises.unlink(path.join(dir, doc.storageKey)).catch(() => {});
+  await removeStored('documents', doc.storageKey);
   await audit(req, 'document.delete', { entity: 'document', entityId: doc.id, schoolId: doc.schoolId });
   res.json({ ok: true });
 }));
