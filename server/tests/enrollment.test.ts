@@ -23,6 +23,15 @@ afterAll(closeDb);
 
 const child = (n: string) => ({ firstName: n, lastName: 'Kossou', birthDate: '2019-03-14', gender: 'F' });
 
+
+/** Joint toutes les pièces obligatoires du niveau avant l'envoi du dossier. */
+async function fillDossier(c: { get: (u: string) => any; post: (u: string) => any }, id: string) {
+  const ck = (await c.get(`/api/applications/mine/${id}/checklist`)).body;
+  for (const r of ck.requirements.filter((x: { required: boolean }) => x.required)) {
+    await c.post('/api/documents').field('applicationId', id).field('kind', r.kind).attach('file', Buffer.from('%PDF-1.4 test'), { filename: `${r.kind}.pdf`, contentType: 'application/pdf' });
+  }
+}
+
 describe('parents et confidentialité', () => {
   let p1: Awaited<ReturnType<typeof login>>, p2: Awaited<ReturnType<typeof login>>;
   let kidId: string;
@@ -84,6 +93,13 @@ describe('inscription : du brouillon à l\'élève inscrit', () => {
     // brouillon invisible de l'administration
     expect((await adm.get('/api/applications')).body.applications).toHaveLength(0);
     expect((await p1.post('/api/applications/mine').send({ studentId: kid1, schoolId: A.school.id, schoolYearId: A.year.id, levelId: clsA.level.id })).status).toBe(409);
+    // dossier incomplet : refusé, avec la liste des pièces manquantes
+    const early = await p1.post(`/api/applications/mine/${appId}/submit`);
+    expect(early.status).toBe(400); expect(JSON.stringify(early.body)).toMatch(/d'où vient/);
+    expect((await p1.patch(`/api/applications/mine/${appId}`).send({ previousSchool: 'EPP Zakpota', previousLevel: 'CI', previousYear: '2025-2026' })).status).toBe(200);
+    const noDocs = await p1.post(`/api/applications/mine/${appId}/submit`);
+    expect(noDocs.status).toBe(400); expect(JSON.stringify(noDocs.body)).toMatch(/manquantes/);
+    await fillDossier(p1, appId);
     expect((await p1.post(`/api/applications/mine/${appId}/submit`)).status).toBe(200);
     expect((await adm.get('/api/applications')).body.applications).toHaveLength(1);
   });
@@ -120,8 +136,9 @@ describe('inscription : du brouillon à l\'élève inscrit', () => {
   });
 
   it('respecte la capacité de la classe', async () => {
-    const r = await p1.post('/api/applications/mine').send({ studentId: kid2, schoolId: A.school.id, schoolYearId: A.year.id, levelId: clsA.level.id, requestedClassId: clsA.cls.id });
+    const r = await p1.post('/api/applications/mine').send({ studentId: kid2, schoolId: A.school.id, schoolYearId: A.year.id, levelId: clsA.level.id, requestedClassId: clsA.cls.id, previousSchool: 'EPP Test', previousLevel: 'CI' });
     app2Id = r.body.application.id;
+    await fillDossier(p1, app2Id);
     await p1.post(`/api/applications/mine/${app2Id}/submit`);
     for (const st of ['EN_COURS_EXAMEN', 'ACCEPTE']) await adm.post(`/api/applications/${app2Id}/status`).send({ status: st });
     const full = await adm.post(`/api/applications/${app2Id}/status`).send({ status: 'FINALISEE', assignedClassId: clsA.cls.id });

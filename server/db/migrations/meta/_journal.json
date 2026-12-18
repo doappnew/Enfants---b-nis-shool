@@ -64,6 +64,13 @@
       "when": 1797503949450,
       "tag": "0008_shop",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797590349450,
+      "tag": "0009_application_previous",
+      "breakpoints": true
     }
   ]
 }

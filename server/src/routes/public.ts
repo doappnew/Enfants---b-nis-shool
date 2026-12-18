@@ -1,3 +1,4 @@
+import { requirementsFor, previousSchoolRequired } from '../lib/admission.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
@@ -36,7 +37,7 @@ publicRouter.get('/schools/:id/enrollment-options', ah(async (req, res) => {
   const levels = await db.select({ id: schema.levels.id, order: schema.levels.order, code: schema.levels.code, name: schema.levels.name }).from(schema.levels).where(and(eq(schema.levels.schoolId, id.data), eq(schema.levels.active, true))).orderBy(asc(schema.levels.position));
   const years = await db.select({ id: schema.schoolYears.id, label: schema.schoolYears.label, current: schema.schoolYears.current }).from(schema.schoolYears).where(and(eq(schema.schoolYears.schoolId, id.data), eq(schema.schoolYears.archived, false))).orderBy(desc(schema.schoolYears.startDate));
   const classes = await db.select({ id: schema.classes.id, name: schema.classes.name, levelId: schema.classes.levelId, schoolYearId: schema.classes.schoolYearId }).from(schema.classes).where(and(eq(schema.classes.schoolId, id.data), eq(schema.classes.archived, false))).orderBy(asc(schema.classes.name));
-  res.json({ school: { id: school.id, name: school.name }, requiredDocuments: (school.settings as { requiredDocuments?: string[] }).requiredDocuments ?? [], levels, years, classes });
+  res.json({ school: { id: school.id, name: school.name }, requiredDocuments: (school.settings as { requiredDocuments?: string[] }).requiredDocuments ?? [], requirements: Object.fromEntries(levels.map((l) => [l.id, { documents: requirementsFor(l.code, (school.settings as { requiredDocuments?: string[] }).requiredDocuments ?? []), previousSchool: previousSchoolRequired(l.code) }])), levels, years, classes });
 }));
 
 /** Barème public des frais de l'année en cours (publié tel que saisi par l'administration ; aucune donnée personnelle). */

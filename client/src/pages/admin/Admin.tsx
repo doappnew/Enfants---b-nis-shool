@@ -84,7 +84,8 @@ export function AdminApplications() {
 
 function ReviewDialog({ app, onClose, onDone }: { app: AdminApp; onClose: () => void; onDone: () => void }) {
   const classes = useAsync(() => api<{ classes: { id: string; name: string; capacity: number; headcount: number; schoolYearId: string }[] }>(`/structure/classes?schoolId=${app.schoolId}`));
-  const docs = useAsync(() => api<{ documents: { id: string; kind: string; originalName: string }[] }>(`/documents?applicationId=${app.id}`));
+  const dossier = useAsync(() => api<{ student: { birthPlace: string | null; gender: string | null }; previousSchool: string | null; previousLevel: string | null; previousYear: string | null; parentNote: string | null; missing: string[]; previousOk: boolean; requirements: { kind: string; label: string; required: boolean; files: { id: string; originalName: string }[] }[]; otherFiles: { id: string; originalName: string }[] }>(`/applications/${app.id}/dossier`), [app.id]);
+  const dz = dossier.data;
   const [note, setNote] = useState(''); const [classId, setClassId] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const act = async (status: string) => {
     setErr(''); setBusy(true);
@@ -92,7 +93,7 @@ function ReviewDialog({ app, onClose, onDone }: { app: AdminApp; onClose: () => 
     catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
   };
   const next: Record<string, [string, string, 'primary' | 'success' | 'danger' | 'ghost'][]> = {
-    EN_ATTENTE: [['EN_COURS_EXAMEN', 'Commencer l\'examen', 'primary'], ['REFUSE', 'Refuser', 'danger']],
+    EN_ATTENTE: [['ACCEPTE', 'Valider le dossier', 'success'], ['DOCUMENTS_REQUIS', 'Demander des documents', 'ghost'], ['EN_COURS_EXAMEN', 'Commencer l\'examen', 'primary'], ['REFUSE', 'Refuser', 'danger']],
     EN_COURS_EXAMEN: [['ACCEPTE', 'Accepter', 'success'], ['DOCUMENTS_REQUIS', 'Demander des documents', 'ghost'], ['REFUSE', 'Refuser', 'danger']],
     DOCUMENTS_REQUIS: [['REFUSE', 'Refuser', 'danger']],
     ACCEPTE: [['FINALISEE', 'Finaliser l\'inscription', 'success'], ['REFUSE', 'Refuser', 'danger']],
@@ -102,8 +103,12 @@ function ReviewDialog({ app, onClose, onDone }: { app: AdminApp; onClose: () => 
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-6 sm:rounded-3xl">
         <div className="flex items-start justify-between gap-2"><div><h2 className="text-xl font-extrabold text-navy-800">{app.studentName}</h2><p className="text-sm text-slate-600">{app.levelName} · né(e) le {fmtDate(app.birthDate)}</p></div><Badge code={app.status} label={app.statusLabel} /></div>
         <p className="mt-2 text-sm">Parent : <b>{app.parentName}</b> — {app.parentPhone ?? app.parentEmail}</p>
-        <h3 className="mb-1 mt-4 text-sm font-bold uppercase text-slate-500">Documents</h3>
-        {docs.data?.documents.length ? <ul className="text-sm">{docs.data.documents.map((d) => <li key={d.id} className="flex justify-between py-1"><span>{d.kind} — {d.originalName}</span><a className="text-navy-700 underline" href={`/api/documents/${d.id}/download`}><Download className="inline h-4 w-4" /></a></li>)}</ul> : <p className="text-sm text-slate-500">Aucun document.</p>}
+        {dz && <p className="mt-1 text-sm text-slate-600">{dz.student.gender ? (dz.student.gender === 'F' ? 'Fille' : 'Garçon') : ''}{dz.student.birthPlace ? ` · né(e) à ${dz.student.birthPlace}` : ''}</p>}
+        {dz && (dz.previousSchool || dz.previousLevel) && <p className="mt-2 text-sm">Vient de : <b>{dz.previousSchool}</b> — {dz.previousLevel}{dz.previousYear ? ` (${dz.previousYear})` : ''}</p>}
+        {dz?.parentNote && <p className="mt-2 rounded-xl bg-slate-50 p-2 text-sm">Message du parent : {dz.parentNote}</p>}
+        <h3 className="mb-1 mt-4 text-sm font-bold uppercase text-slate-500">Pièces du dossier</h3>
+        {dz ? <ul className="text-sm">{dz.requirements.map((r) => <li key={r.kind} className="py-1"><b className={r.files.length ? 'text-emerald-700' : r.required ? 'text-red-700' : 'text-slate-500'}>{r.files.length ? '✓' : r.required ? '✗ manquante' : '○'}</b> {r.label}{r.files.map((d) => <a key={d.id} className="ml-2 inline-flex items-center gap-1 text-navy-700 underline" href={`/api/documents/${d.id}/download`}><Download className="inline h-4 w-4" />{d.originalName}</a>)}</li>)}{dz.otherFiles.map((d) => <li key={d.id} className="py-1">Autre — <a className="text-navy-700 underline" href={`/api/documents/${d.id}/download`}>{d.originalName}</a></li>)}</ul> : <p className="text-sm text-slate-500">Chargement…</p>}
+        {dz && (dz.missing.length > 0 || !dz.previousOk) && ['EN_ATTENTE', 'EN_COURS_EXAMEN', 'ACCEPTE'].includes(app.status) && <div className="mt-2"><Alert kind="info">Dossier incomplet : acceptation impossible. Utilisez « Demander des documents ».</Alert></div>}
         {err && <div className="mt-3"><Alert>{err}</Alert></div>}
         {['ACCEPTE'].includes(app.status) && <div className="mt-4"><Field label="Classe d'affectation"><Select value={classId} onChange={(e) => setClassId(e.target.value)}><option value="">Choisir…</option>{classes.data?.classes.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.headcount}/{c.capacity})</option>)}</Select></Field></div>}
         {next[app.status] && <div className="mt-4"><Field label="Message / motif (obligatoire pour un refus ou une demande de documents)"><Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} /></Field></div>}

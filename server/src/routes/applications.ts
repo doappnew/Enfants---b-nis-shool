@@ -8,6 +8,7 @@ import { assertSchool, canAccessSchool, requirePerm } from '../middleware/auth.j
 import { assertParentOfStudent, parentOf } from './students.js';
 import { nextMatricule } from '../lib/structure.js';
 import { ensureAccount, nextNumber, post } from '../lib/finance.js';
+import { requirementsFor, previousSchoolRequired } from '../lib/admission.js';
 
 export const applicationsRouter = Router();
 const uuid = z.string().uuid();
@@ -15,7 +16,7 @@ const uuid = z.string().uuid();
 type Status = typeof schema.applications.$inferSelect['status'];
 export const TRANSITIONS: Record<Status, Status[]> = {
   BROUILLON: ['EN_ATTENTE'],
-  EN_ATTENTE: ['EN_COURS_EXAMEN', 'REFUSE'],
+  EN_ATTENTE: ['EN_COURS_EXAMEN', 'DOCUMENTS_REQUIS', 'ACCEPTE', 'REFUSE'],
   EN_COURS_EXAMEN: ['DOCUMENTS_REQUIS', 'ACCEPTE', 'REFUSE'],
   DOCUMENTS_REQUIS: ['EN_ATTENTE', 'REFUSE'],
   ACCEPTE: ['FINALISEE', 'REFUSE'],
@@ -46,9 +47,31 @@ async function validateTarget(d: { schoolId: string; schoolYearId: string; level
   return school;
 }
 
+
+/** État du dossier : pièces exigées pour le niveau (fournies ou non) et scolarité antérieure. */
+async function dossierState(a: typeof schema.applications.$inferSelect) {
+  const [lvl] = await db.select({ code: schema.levels.code }).from(schema.levels).where(eq(schema.levels.id, a.levelId));
+  const [school] = await db.select({ settings: schema.schools.settings }).from(schema.schools).where(eq(schema.schools.id, a.schoolId));
+  const extra = ((school.settings as { requiredDocuments?: string[] }).requiredDocuments) ?? [];
+  const docs = await db.select({ id: schema.documents.id, kind: schema.documents.kind, originalName: schema.documents.originalName, sizeBytes: schema.documents.sizeBytes }).from(schema.documents).where(eq(schema.documents.applicationId, a.id));
+  const requirements = requirementsFor(lvl.code, extra).map((r) => ({ ...r, files: docs.filter((d) => d.kind === r.kind) }));
+  const missing = requirements.filter((r) => r.required && !r.files.length).map((r) => r.label);
+  const needPrev = previousSchoolRequired(lvl.code);
+  const previousOk = !needPrev || !!(a.previousSchool && a.previousLevel);
+  return { requirements, missing, needPrevious: needPrev, previousOk, otherFiles: docs.filter((d) => !requirements.some((r) => r.kind === d.kind)) };
+}
+
+function assertComplete(st: Awaited<ReturnType<typeof dossierState>>) {
+  if (!st.previousOk) throw badRequest("Indiquez l'établissement et la classe d'où vient l'enfant.");
+  if (st.missing.length) throw badRequest(`Pièces obligatoires manquantes : ${st.missing.join(', ')}.`);
+}
+
 const target = z.object({
   schoolId: uuid, schoolYearId: uuid, levelId: uuid, requestedClassId: uuid.optional().nullable(),
   parentNote: z.string().trim().max(1000).optional().nullable(),
+  previousSchool: z.string().trim().max(200).optional().nullable(),
+  previousLevel: z.string().trim().max(60).optional().nullable(),
+  previousYear: z.string().trim().max(20).optional().nullable(),
 });
 
 /* ─── Parent ─── */
@@ -56,6 +79,7 @@ applicationsRouter.get('/mine', ah(async (req, res) => {
   const p = await parentOf(req.user!);
   const rows = await db.select({
     id: schema.applications.id, status: schema.applications.status, staffNote: schema.applications.staffNote,
+    previousSchool: schema.applications.previousSchool, previousLevel: schema.applications.previousLevel, previousYear: schema.applications.previousYear, levelId: schema.applications.levelId,
     submittedAt: schema.applications.submittedAt, createdAt: schema.applications.createdAt,
     studentId: schema.students.id, studentName: sql<string>`${schema.students.firstName} || ' ' || ${schema.students.lastName}`,
     schoolName: schema.schools.name, levelName: schema.levels.name, year: schema.schoolYears.label,
@@ -95,6 +119,11 @@ async function ownApplication(userId: string, appId: string, user: Express.Reque
   return a;
 }
 
+applicationsRouter.get('/mine/:id/checklist', ah(async (req, res) => {
+  const a = await ownApplication(req.user!.id, req.params.id, req.user);
+  res.json(await dossierState(a));
+}));
+
 applicationsRouter.patch('/mine/:id', ah(async (req, res) => {
   const a = await ownApplication(req.user!.id, req.params.id, req.user);
   if (!['BROUILLON', 'DOCUMENTS_REQUIS'].includes(a.status)) throw forbidden('Cette demande ne peut plus être modifiée.');
@@ -133,14 +162,7 @@ applicationsRouter.post('/mine/:id/fee-invoice', ah(async (req, res) => {
 applicationsRouter.post('/mine/:id/submit', ah(async (req, res) => {
   const a = await ownApplication(req.user!.id, req.params.id, req.user);
   if (!['BROUILLON', 'DOCUMENTS_REQUIS'].includes(a.status)) throw forbidden('Cette demande a déjà été soumise.');
-  const [school] = await db.select().from(schema.schools).where(eq(schema.schools.id, a.schoolId));
-  const required: string[] = ((school.settings as { requiredDocuments?: string[] }).requiredDocuments) ?? [];
-  if (required.length) {
-    const docs = await db.select({ kind: schema.documents.kind }).from(schema.documents).where(eq(schema.documents.applicationId, a.id));
-    const have = new Set(docs.map((x) => x.kind));
-    const missing = required.filter((k) => !have.has(k));
-    if (missing.length) throw badRequest(`Documents manquants : ${missing.join(', ')}.`);
-  }
+  assertComplete(await dossierState(a));
   await db.transaction(async (tx) => {
     await tx.update(schema.applications).set({ status: 'EN_ATTENTE', submittedAt: new Date(), updatedAt: new Date() }).where(eq(schema.applications.id, a.id));
     // L'élève devient visible du personnel de l'établissement choisi uniquement à la soumission.
@@ -176,12 +198,22 @@ applicationsRouter.get('/', requirePerm('applications.review'), ah(async (req, r
   res.json({ applications: rows.map((r) => ({ ...r, statusLabel: LABELS[r.status] })) });
 }));
 
+applicationsRouter.get('/:id/dossier', requirePerm('applications.review'), ah(async (req, res) => {
+  const [a] = await db.select().from(schema.applications).where(eq(schema.applications.id, req.params.id));
+  if (!a || !canAccessSchool(req.user!, a.schoolId)) throw notFound('Demande introuvable.');
+  const [stu] = await db.select({ firstName: schema.students.firstName, lastName: schema.students.lastName, birthDate: schema.students.birthDate, birthPlace: schema.students.birthPlace, gender: schema.students.gender }).from(schema.students).where(eq(schema.students.id, a.studentId));
+  const st = await dossierState(a);
+  res.json({ student: stu, previousSchool: a.previousSchool, previousLevel: a.previousLevel, previousYear: a.previousYear, parentNote: a.parentNote, staffNote: a.staffNote, ...st });
+}));
+
 applicationsRouter.post('/:id/status', requirePerm('applications.review'), ah(async (req, res) => {
   const d = parse(z.object({ status: z.enum(['EN_COURS_EXAMEN', 'DOCUMENTS_REQUIS', 'ACCEPTE', 'REFUSE', 'FINALISEE']), staffNote: z.string().trim().max(1000).optional(), assignedClassId: uuid.optional() }), req.body);
   const [a] = await db.select().from(schema.applications).where(eq(schema.applications.id, req.params.id));
   if (!a || !canAccessSchool(req.user!, a.schoolId)) throw notFound('Demande introuvable.');
   if (!TRANSITIONS[a.status].includes(d.status)) throw badRequest(`Passage impossible de « ${LABELS[a.status]} » vers « ${LABELS[d.status]} ».`);
   if (['REFUSE', 'DOCUMENTS_REQUIS'].includes(d.status) && !d.staffNote) throw badRequest('Un motif est obligatoire pour cette décision.');
+
+  if (['ACCEPTE', 'FINALISEE'].includes(d.status)) assertComplete(await dossierState(a));
 
   const [parentUser] = await db.select({ id: schema.users.id }).from(schema.parents).innerJoin(schema.users, eq(schema.users.id, schema.parents.userId)).where(eq(schema.parents.id, a.parentId));
 
