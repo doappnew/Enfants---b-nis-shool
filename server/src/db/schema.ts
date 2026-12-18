@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 
 /* ───────────── Enums ───────────── */
 export const roleEnum = pgEnum('role', [
-  'SUPER_ADMIN', 'DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'ENSEIGNANT', 'PARENT', 'ELEVE',
+  'SUPER_ADMIN', 'DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'ENSEIGNANT', 'PARENT', 'ELEVE', 'CENSEUR',
 ]);
 export const educationOrderEnum = pgEnum('education_order', [
   'MATERNEL', 'PRIMAIRE', 'SECONDAIRE_GENERAL', 'TECHNIQUE_PROFESSIONNEL',

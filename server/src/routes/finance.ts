@@ -478,6 +478,16 @@ financeRouter.get('/summary', requirePerm('finance.read'), ah(async (req, res) =
   });
 }));
 
+/** Encaissements sur une période choisie au calendrier (toutes années confondues). */
+financeRouter.get('/collections', requirePerm('finance.read'), ah(async (req, res) => {
+  const q = parse(z.object({ schoolId: uuid, from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }), req.query); assertSchool(req.user!, q.schoolId);
+  if (q.from > q.to) throw badRequest('La date de début doit précéder la date de fin.');
+  const where = and(eq(I.schoolId, q.schoolId), eq(schema.payments.status, 'CONFIRME'), sql`${schema.payments.paidAt} >= ${q.from}::date`, sql`${schema.payments.paidAt} <= ${q.to}::date`);
+  const byMethod = await db.select({ method: schema.payments.method, v: sql<number>`sum(${schema.payments.amount})::int`, n: sql<number>`count(*)::int` }).from(schema.payments).innerJoin(I, eq(I.id, schema.payments.invoiceId)).where(where).groupBy(schema.payments.method);
+  const byMonth = await db.select({ month: sql<string>`to_char(${schema.payments.paidAt}, 'YYYY-MM')`, v: sql<number>`sum(${schema.payments.amount})::int` }).from(schema.payments).innerJoin(I, eq(I.id, schema.payments.invoiceId)).where(where).groupBy(sql`to_char(${schema.payments.paidAt}, 'YYYY-MM')`).orderBy(sql`to_char(${schema.payments.paidAt}, 'YYYY-MM')`);
+  res.json({ from: q.from, to: q.to, total: byMethod.reduce((a, b) => a + b.v, 0), count: byMethod.reduce((a, b) => a + b.n, 0), byMethod, byMonth });
+}));
+
 financeRouter.post('/reminders', requirePerm('finance.write'), ah(async (req, res) => {
   const q = parse(scope.extend({ classId: uuid.optional() }), req.body); assertSchool(req.user!, q.schoolId);
   const conds = [eq(I.schoolId, q.schoolId), eq(I.schoolYearId, q.schoolYearId), inArray(I.status, ['EMISE', 'PARTIELLE'])];

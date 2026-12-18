@@ -1,4 +1,4 @@
-export type Role = 'SUPER_ADMIN' | 'DIRECTEUR' | 'ADMINISTRATEUR' | 'COMPTABLE' | 'SECRETAIRE' | 'ENSEIGNANT' | 'PARENT' | 'ELEVE';
+export type Role = 'SUPER_ADMIN' | 'DIRECTEUR' | 'ADMINISTRATEUR' | 'COMPTABLE' | 'SECRETAIRE' | 'ENSEIGNANT' | 'PARENT' | 'ELEVE' | 'CENSEUR';
 
 export const PERMISSIONS: Record<string, string> = {
   'schools.manage': 'Créer et configurer les établissements',
@@ -30,13 +30,15 @@ export const ROLE_DEFAULTS: Record<Role, string[]> = {
   SUPER_ADMIN: ALL,
   DIRECTEUR: ALL.filter((p) => p !== 'schools.manage'),
   ADMINISTRATEUR: ['users.manage', 'structure.manage', 'students.read', 'students.write', 'applications.review',
-    'content.manage', 'reports.read', 'messages.send', 'audit.read', 'grades.validate', 'calendar.manage'],
-  COMPTABLE: ['students.read', 'finance.read', 'finance.write', 'reports.read', 'messages.send'],
+    'content.manage', 'reports.read', 'messages.send', 'audit.read', 'grades.validate', 'calendar.manage',
+    'finance.read', 'discounts.grant', 'moratoriums.grant'],
+  COMPTABLE: ['students.read', 'finance.read', 'finance.write', 'reports.read', 'messages.send', 'discounts.grant', 'moratoriums.grant'],
+  CENSEUR: ['students.read', 'grades.validate', 'calendar.manage', 'reports.read', 'messages.send', 'observations.write'],
   SECRETAIRE: ['students.read', 'students.write', 'applications.review', 'content.manage', 'messages.send', 'calendar.manage'],
   ENSEIGNANT: ['grades.write', 'attendance.write', 'observations.write', 'messages.send'],
   PARENT: [],
   ELEVE: [],
 };
 
-export const STAFF_ROLES: Role[] = ['DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'ENSEIGNANT'];
+export const STAFF_ROLES: Role[] = ['DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'CENSEUR', 'ENSEIGNANT'];
 export const isStaff = (r: Role) => r === 'SUPER_ADMIN' || STAFF_ROLES.includes(r);

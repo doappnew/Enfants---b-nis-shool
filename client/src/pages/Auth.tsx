@@ -24,7 +24,7 @@ const home = (role: string) => (['PARENT', 'ELEVE'].includes(role) ? '/parent' :
 export function Login() {
   const { me, refresh } = useAuth(); const nav = useNavigate(); const cfg = usePublicConfig();
   const [err, setErr] = useState(''); const [piBusy, setPiBusy] = useState(false);
-  if (me) return <Navigate to={home(me.user.role)} replace />;
+  if (me) return <Navigate to="/" replace />;
   if (!cfg) return <Frame title={t('auth.loginTitle')}><p className="text-sm text-slate-500">Chargement…</p></Frame>;
   const piLogin = async () => {
     setErr(''); setPiBusy(true);

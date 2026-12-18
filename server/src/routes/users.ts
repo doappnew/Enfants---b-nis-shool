@@ -12,7 +12,7 @@ import { PERMISSIONS, STAFF_ROLES } from '../lib/permissions.js';
 export const usersRouter = Router();
 const uuid = z.string().uuid();
 const pw = z.string().min(8).max(100).regex(/[A-Za-z]/).regex(/\d/);
-const staffRole = z.enum(['DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'ENSEIGNANT']);
+const staffRole = z.enum(['DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'CENSEUR', 'ENSEIGNANT']);
 
 const safe = {
   id: schema.users.id, email: schema.users.email, firstName: schema.users.firstName, lastName: schema.users.lastName,

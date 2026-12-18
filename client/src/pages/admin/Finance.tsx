@@ -42,6 +42,39 @@ interface Summary { invoiced: number; collected: number; outstanding: number; ov
   byMethod: { method: string; v: number; n: number }[]; byClass: { className: string; invoiced: number; collected: number; outstanding: number; overdue: number }[]; topDebtors: InvRow[] }
 interface InvRow { id: string; number: string | null; status: string; total: number; paid: number; outstanding: number; overdue: number; effectiveDueDate: string | null; student: { id: string; name: string; matricule: string | null }; className: string | null }
 
+/** Encaissements sur n'importe quelle période choisie au calendrier, toutes années scolaires confondues, et ajout d'une année scolaire (passée ou à venir). */
+function PeriodCollections({ schoolId, onYearAdded }: { schoolId: string; onYearAdded: () => void }) {
+  const { can } = useAuth();
+  const today = new Date().toISOString().slice(0, 10);
+  const [from, setFrom] = useState(`${today.slice(0, 4)}-01-01`); const [to, setTo] = useState(today);
+  const [err, setErr] = useState(''); const [ok, setOk] = useState(''); const [adding, setAdding] = useState(false);
+  const c = useAsync(() => (from && to && from <= to ? api<{ total: number; count: number; byMethod: { method: string; v: number; n: number }[]; byMonth: { month: string; v: number }[] }>(`/finance/collections?schoolId=${schoolId}&from=${from}&to=${to}`) : Promise.resolve(null)), [schoolId, from, to]);
+  const addYear = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); setErr(''); setOk(''); const form = e.currentTarget; const f = new FormData(form);
+    try { await api('/structure/school-years', { body: { schoolId, label: f.get('label'), startDate: f.get('start'), endDate: f.get('end') } }); form.reset(); setAdding(false); setOk('Année scolaire ajoutée : elle apparaît dans la liste des années.'); onYearAdded(); } catch (x) { setErr(errMsg(x)); }
+  };
+  return (
+    <Card className="mb-5">
+      <h2 className="mb-1 font-bold text-navy-800">Encaissements sur une période</h2>
+      <p className="mb-3 text-sm text-slate-600">Choisissez les dates au calendrier, par exemple une année passée : le total encaissé sur cette période s'affiche, toutes années scolaires confondues.</p>
+      <div className="grid gap-3 sm:grid-cols-4 sm:items-end">
+        <Field label="Du"><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="Au"><Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+        {can('structure.manage') && <Button variant="ghost" onClick={() => setAdding(!adding)}><Plus className="h-4 w-4" />Ajouter une année scolaire</Button>}
+      </div>
+      {err && <div className="mt-3"><Alert>{err}</Alert></div>}{ok && <div className="mt-3"><Alert kind="success">{ok}</Alert></div>}
+      {adding && <form onSubmit={addYear} className="mt-3 grid gap-3 rounded-2xl bg-slate-50 p-3 sm:grid-cols-4 sm:items-end"><Field label="Année (ex. 2023-2024)"><Input name="label" required pattern="\d{4}-\d{4}" placeholder="2023-2024" /></Field><Field label="Début"><Input name="start" type="date" required /></Field><Field label="Fin"><Input name="end" type="date" required /></Field><Button type="submit">Enregistrer</Button></form>}
+      {from > to && <div className="mt-3"><Alert>La date de début doit précéder la date de fin.</Alert></div>}
+      <Loadable loading={c.loading} error={c.error} retry={c.reload}>{c.data && <div className="mt-4">
+        <p className="text-2xl font-extrabold text-navy-800">{fmtMoney(c.data.total)} <span className="text-sm font-normal text-slate-500">encaissés · {c.data.count} paiement(s)</span></p>
+        {c.data.count === 0 ? <p className="mt-2 text-sm text-slate-500">Aucun paiement enregistré sur cette période.</p> : <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <ul className="text-sm">{c.data.byMethod.map((m) => <li key={m.method} className="flex justify-between border-b border-slate-100 py-1"><span>{m.method}</span><b>{fmtMoney(m.v)}</b></li>)}</ul>
+          <ul className="text-sm">{c.data.byMonth.map((m) => <li key={m.month} className="flex justify-between border-b border-slate-100 py-1"><span>{m.month}</span><b>{fmtMoney(m.v)}</b></li>)}</ul></div>}
+      </div>}</Loadable>
+    </Card>
+  );
+}
+
 export function FinanceDashboard() {
   const { schoolId } = useSchool(); const y = useYear(schoolId); const { can } = useAuth();
   const q = `schoolId=${schoolId}&schoolYearId=${y.yearId}`;
@@ -53,6 +86,7 @@ export function FinanceDashboard() {
     <>
       <Header title="Finances" sub="Vue d'ensemble de l'année : facturé, encaissé, reste à recouvrer." y={y} />
       {y.yearId && <div className="mb-4"><ExportLinks items={[{ href: `finance.xlsx?schoolId=${schoolId}&schoolYearId=${y.yearId}`, label: 'Excel (factures et paiements)' }, { href: `finance.pdf?schoolId=${schoolId}&schoolYearId=${y.yearId}`, label: 'PDF (état des factures)' }]} /></div>}
+      {schoolId && <PeriodCollections schoolId={schoolId} onYearAdded={y.reload} />}
       {schoolId && <PiSettings schoolId={schoolId} />}
       {err && <div className="mb-4"><Alert>{err}</Alert></div>}{msg && <div className="mb-4"><Alert kind="success">{msg}</Alert></div>}
       {y.none ? <Alert kind="info">Créez d'abord une année scolaire.</Alert> : <Loadable loading={s.loading || y.loading} error={s.error ?? y.error} retry={s.reload}>{d && <div className="space-y-6">

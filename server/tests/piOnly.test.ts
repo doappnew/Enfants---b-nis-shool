@@ -47,3 +47,20 @@ describe('Connexion uniquement par Pi', () => {
     expect(r.status).toBe(201); expect(r.body.user.role).toBe('PARENT');
   });
 });
+
+describe('Rôles du personnel et finance', () => {
+  it("l'administrateur peut créer un censeur, un comptable et un autre administrateur ; le comptable accorde remises et moratoires", async () => {
+    for (const [role, pi] of [['CENSEUR', 'Censeur_Un'], ['COMPTABLE', 'Compta_Un'], ['ADMINISTRATEUR', 'Admin_Deux']] as const) {
+      expect((await admin.post('/api/users').send({ piUsername: pi, firstName: 'X', lastName: role, role, schoolId: A.school.id })).status, role).toBe(201);
+    }
+    const { ROLE_DEFAULTS } = await import('../src/lib/permissions.js');
+    expect(ROLE_DEFAULTS.COMPTABLE).toEqual(expect.arrayContaining(['discounts.grant', 'moratoriums.grant']));
+    expect(ROLE_DEFAULTS.CENSEUR).toContain('grades.validate');
+  });
+  it("les encaissements d'une période se calculent à partir de dates choisies", async () => {
+    await makeUser('COMPTABLE', 'cpt@pio.test', A.school.id); config.passwordLogin = true; const cpt = await login('cpt@pio.test'); config.passwordLogin = false;
+    const r = await cpt.get(`/api/finance/collections?schoolId=${A.school.id}&from=2023-01-01&to=2023-12-31`);
+    expect(r.status).toBe(200); expect(r.body.total).toBe(0);
+    expect((await cpt.get(`/api/finance/collections?schoolId=${A.school.id}&from=2024-01-01&to=2023-01-01`)).status).toBe(400);
+  });
+});

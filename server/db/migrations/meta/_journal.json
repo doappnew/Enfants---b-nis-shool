@@ -71,6 +71,13 @@
       "when": 1797590349450,
       "tag": "0009_application_previous",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797676749450,
+      "tag": "0010_role_censeur",
+      "breakpoints": true
     }
   ]
 }
