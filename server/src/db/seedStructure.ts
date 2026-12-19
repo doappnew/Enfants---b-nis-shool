@@ -19,9 +19,9 @@ export const SITES = [
 type Fee = { label: string; kind: 'INSCRIPTION' | 'UNIFORME' | 'FOURNITURES' | 'SCOLARITE'; amount: number; optional?: boolean };
 /** Estimations de test : montant d'origine en FCFA ÷ 2 000, arrondi à l'entier supérieur (ex. 60 000 FCFA → 30 Pi). Aucune valeur contractuelle. */
 const pi = (fcfa: number) => Math.ceil(fcfa / 2000);
-const fixed = (insc: number, unif: number, four: number): Fee[] => [
+const fixed = (insc: number, unif: number, four: number, fourOptional = true): Fee[] => [
   { label: 'Inscription', kind: 'INSCRIPTION', amount: pi(insc) }, { label: 'Uniforme', kind: 'UNIFORME', amount: pi(unif) },
-  { label: 'Fournitures scolaires', kind: 'FOURNITURES', amount: pi(four), optional: true },
+  { label: 'Fournitures scolaires', kind: 'FOURNITURES', amount: pi(four), optional: fourOptional },
 ];
 // Écolage d'origine (FCFA) → Pi de test. Terminale générale : la source indique 10 000 (probable coquille) : 90 000 retenus pour le test.
 const TUITION: Record<string, number> = { M1: 60000, M2: 60000, CI: 30000, CP: 40000, CE1: 45000, CE2: 50000, CM1: 55000, CM2: 60000,
@@ -29,8 +29,8 @@ const TUITION: Record<string, number> = { M1: 60000, M2: 60000, CI: 30000, CP: 4
   'TECH-1A': 60000, 'TECH-2A': 65000, 'TECH-3A': 70000, 'TECH-2NDE': 85000, 'TECH-1ERE': 90000, 'TECH-TLE': 110000 };
 const feesFor = (code: string, order: string): Fee[] => {
   if (code.startsWith('PRO-')) return [{ label: 'Inscription', kind: 'INSCRIPTION', amount: pi(3000) }, { label: 'Uniforme', kind: 'UNIFORME', amount: pi(15000) },
-    { label: "Fournitures d'apprentissage", kind: 'FOURNITURES', amount: pi(20000), optional: true }, { label: 'Formation annuelle (programme de 3 ans)', kind: 'SCOLARITE', amount: pi(60000) }];
-  const base = order === 'MATERNEL' ? fixed(2000, 5000, 20000) : order === 'PRIMAIRE' ? fixed(2500, 5000, 15000) : code.startsWith('TECH-') ? fixed(3000, 5000, 25000) : fixed(3000, 5000, 20000);
+    { label: "Fournitures d'apprentissage", kind: 'FOURNITURES', amount: pi(20000) }, { label: 'Formation annuelle (programme de 3 ans)', kind: 'SCOLARITE', amount: pi(60000) }];
+  const base = order === 'MATERNEL' ? fixed(2000, 5000, 20000, false) : order === 'PRIMAIRE' ? fixed(2500, 5000, 15000) : code.startsWith('TECH-') ? fixed(3000, 5000, 25000) : fixed(3000, 5000, 20000);
   return [...base, { label: 'Écolage annuel', kind: 'SCOLARITE', amount: pi(TUITION[code]) }];
 };
 

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api } from './api';
+import { api, setSessionToken } from './api';
 
 export interface Me {
   user: { id: string; email: string | null; firstName: string; lastName: string; role: string; schoolId: string | null; piUsername?: string | null; needsProfile?: boolean };
@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener('eb:unauthorized', h);
     return () => window.removeEventListener('eb:unauthorized', h);
   }, []);
-  const logout = async () => { try { await api('/auth/logout', { method: 'POST' }); } finally { setMe(null); } };
+  const logout = async () => { try { await api('/auth/logout', { method: 'POST' }); } finally { setSessionToken(null); setMe(null); } };
   const can = (p: string) => !!me?.permissions.includes(p);
   const isStaff = !!me && !['PARENT', 'ELEVE'].includes(me.user.role);
   const space = !me ? null : ['PARENT', 'ELEVE'].includes(me.user.role) ? 'parent' : me.user.role === 'ENSEIGNANT' ? 'teacher' : 'admin';

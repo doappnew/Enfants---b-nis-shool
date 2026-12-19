@@ -19,7 +19,9 @@ const email = z.string().trim().toLowerCase().email('adresse e-mail invalide').m
 const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', 10);
 
 const cookieOpts = {
-  httpOnly: true, secure: config.isProd, sameSite: 'lax' as const,
+  // En production : SameSite=None (+ Secure) car le Pi Browser peut afficher l'application dans un cadre d'un autre domaine (pinet.com), où un cookie « Lax » est ignoré.
+  // Les écritures restent protégées par originCheck ; en plus, le client Pi garde un jeton de session (en-tête Authorization).
+  httpOnly: true, secure: config.isProd, sameSite: (config.isProd ? 'none' : 'lax') as 'none' | 'lax',
   maxAge: config.sessionTtlHours * 3600 * 1000, path: '/',
 };
 
@@ -35,7 +37,7 @@ async function startSession(req: import('express').Request, res: import('express
 
 /** Connexion e-mail interdite sur l'application exposée à Pi (exigence Pi : authentification Pi uniquement). */
 const emailAuthAllowed = (_req: import('express').Request, _res: import('express').Response, next: import('express').NextFunction) =>
-  config.appSurface === 'pi' ? next(new HttpError(404, "Connexion par e-mail indisponible sur cette application : utilisez la connexion Pi.", 'EMAIL_AUTH_DISABLED')) : next();
+  config.appSurface === 'pi' || !config.passwordLogin ? next(new HttpError(404, "La connexion par e-mail a été supprimée : utilisez la connexion Pi.", 'EMAIL_AUTH_DISABLED')) : next();
 
 export function publicUser(u: typeof schema.users.$inferSelect) {
   return { id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, phone: u.phone, role: u.role, schoolId: u.schoolId, locale: u.locale };
@@ -158,10 +160,19 @@ async function verifiedPiUser(accessToken: string) {
 /** Le serveur ne croit que Pi : l'identité vient de GET /me, jamais de ce que le navigateur affirme. */
 authRouter.post('/pi', piAllowed, loginLimiter(30), ah(async (req, res) => {
   const { accessToken } = parse(piToken, req.body);
-  const pi = await verifiedPiUser(accessToken);
+  console.log(`auth: /auth/pi reçu (origin=${req.headers.origin ?? '-'})`);
+  const pi = await verifiedPiUser(accessToken).catch((e) => { console.log(`auth: vérification Pi échouée (${(e as { status?: number }).status ?? '?'} ${(e as { code?: string }).code ?? ''})`); throw e; });
   if (!pi.uid) throw new HttpError(502, 'Réponse inattendue de Pi.', 'PI_UNAVAILABLE');
   let [u] = await db.select().from(schema.users).where(eq(schema.users.piUid, pi.uid));
   let created = false;
+  if (!u && pi.username) {
+    // Compte du personnel créé à l'avance par l'administration : il est lié au nom d'utilisateur Pi, vérifié par Pi (GET /me), à la première connexion.
+    const [pre] = await db.select().from(schema.users).where(sql`lower(${schema.users.piUsername}) = ${pi.username.toLowerCase()} and ${schema.users.piUid} is null`);
+    if (pre) {
+      [u] = await db.update(schema.users).set({ piUid: pi.uid, piUsername: pi.username, updatedAt: new Date() }).where(eq(schema.users.id, pre.id)).returning();
+      await audit(req, 'auth.pi_bind', { userId: u.id, entity: 'user', entityId: u.id, schoolId: u.schoolId });
+    }
+  }
   if (!u) {
     // Premier passage : compte parent minimal (aucun e-mail, aucun téléphone, aucun mot de passe). Le nom d'état civil est demandé ensuite.
     try {
@@ -180,9 +191,9 @@ authRouter.post('/pi', piAllowed, loginLimiter(30), ah(async (req, res) => {
   }
   if (!u.active) throw new HttpError(403, "Ce compte est désactivé. Contactez l'établissement.", 'DISABLED');
   if (u.role !== 'PARENT' && config.appSurface === 'pi') throw new HttpError(403, "Cette application est réservée aux parents.", 'PARENTS_ONLY');
-  await startSession(req, res, u.id);
+  const sessionToken = await startSession(req, res, u.id);
   await audit(req, created ? 'auth.pi_register' : 'auth.pi_login', { userId: u.id, entity: 'user', entityId: u.id, schoolId: u.schoolId });
-  res.status(created ? 201 : 200).json({ user: { ...publicUser(u), piUsername: u.piUsername, needsProfile: u.role === 'PARENT' && !u.firstName } });
+  res.status(created ? 201 : 200).json({ user: { ...publicUser(u), piUsername: u.piUsername, needsProfile: u.role === 'PARENT' && !u.firstName }, sessionToken });
 }));
 
 /** Rattache un compte Pi à un compte existant (parent déjà inscrit par e-mail avant la mise en place de Pi). */

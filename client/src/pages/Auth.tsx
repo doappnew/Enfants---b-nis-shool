@@ -1,18 +1,21 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { api, errMsg } from '../lib/api';
+import { api, errMsg, setSessionToken } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Alert, Button, Card, Field, Input } from '../components/ui';
 import { Logo } from '../components/Logo';
-import { t } from '../i18n';
+import { getLocale, t, useLang } from '../i18n';
+import { LangSwitch } from '../components/LangSwitch';
 import { piAuthenticate, usePublicConfig } from '../lib/pi';
 
 function Frame({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-[80vh] items-center justify-center px-4 py-10">
+    <div className="relative isolate flex min-h-[85vh] items-center justify-center overflow-hidden px-4 py-8">
+      <img src="/brand/slides/s2.webp" alt="" aria-hidden className="kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-navy-900/85 via-navy-900/70 to-navy-900/90" aria-hidden />
       <div className="w-full max-w-md">
-        <div className="mb-6 flex justify-center"><Link to="/"><Logo /></Link></div>
-        <Card className="rise !p-7"><h1 className="mb-5 text-2xl font-extrabold text-navy-800">{title}</h1>{children}</Card>
+        <div className="mb-5 flex justify-center rounded-2xl bg-white/95 px-4 py-2 shadow-lg backdrop-blur"><Link to="/"><Logo /></Link></div>
+        <Card className="rise !p-7 shadow-xl"><h1 className="mb-5 text-2xl font-extrabold text-navy-800">{title}</h1>{children}</Card>
       </div>
     </div>
   );
@@ -20,38 +23,36 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
 const home = (role: string) => (['PARENT', 'ELEVE'].includes(role) ? '/parent' : role === 'ENSEIGNANT' ? '/enseignant' : '/admin');
 
 export function Login() {
-  const { me, refresh } = useAuth(); const nav = useNavigate(); const cfg = usePublicConfig();
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [piBusy, setPiBusy] = useState(false);
-  if (me) return <Navigate to={home(me.user.role)} replace />;
-  if (!cfg) return <Frame title={t('auth.loginTitle')}><p className="text-sm text-slate-500">Chargement…</p></Frame>;
-  const piOnly = cfg.surface === 'pi'; const piShown = cfg.surface !== 'backoffice'; const emailShown = cfg.surface !== 'pi';
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    const f = new FormData(e.currentTarget);
-    try { await api('/auth/login', { body: { email: f.get('email'), password: f.get('password') } }); await refresh(); nav('/'); }
-    catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
-  };
+  useLang(); const { me, refresh } = useAuth(); const nav = useNavigate(); const cfg = usePublicConfig();
+  const [err, setErr] = useState(''); const [piBusy, setPiBusy] = useState(false);
+  if (me) return <Navigate to="/" replace />;
   const piLogin = async () => {
     setErr(''); setPiBusy(true);
-    try { const accessToken = await piAuthenticate(cfg); await api('/auth/pi', { body: { accessToken } }); await refresh(); nav('/'); }
-    catch (x) { setErr(errMsg(x)); } finally { setPiBusy(false); }
+    try { if (!cfg) throw new Error(t('welcome.wait')); const accessToken = await piAuthenticate(cfg); const r = await api<{ sessionToken?: string }>('/auth/pi', { body: { accessToken } }); setSessionToken(r.sessionToken ?? null); await refresh(); nav('/'); }
+    catch (x) {
+      // Diagnostic (sans jeton) : aide à distinguer un refus du SDK Pi d'une erreur serveur.
+      const raw = x instanceof Error ? x.message : typeof x === 'object' ? JSON.stringify(x).slice(0, 160) : String(x);
+      setErr(`${errMsg(x)} [diag: ${location.origin} · sdk=${typeof window.Pi} · sandbox=${cfg?.pi.sandbox} · ${raw.slice(0, 120)}]`);
+    } finally { setPiBusy(false); }
   };
   return (
-    <Frame title={t('auth.loginTitle')}>
-      <div className="space-y-4">
-        {err && <Alert>{err}</Alert>}
-        {cfg.pi.network === 'testnet' && piShown && <Alert kind="info">Version d'essai (Testnet) : aucun vrai Pi n'est utilisé.</Alert>}
-        {piShown && <Button type="button" busy={piBusy} variant="gold" className="w-full" onClick={piLogin}>Se connecter avec Pi</Button>}
-        {piOnly && <p className="text-xs text-slate-500">Espace réservé aux parents. Ouvrez cette application dans le Pi Browser. Seuls votre identifiant Pi et le nom que vous indiquerez sont utilisés. En vous connectant, vous acceptez la <Link className="underline" to="/confidentialite">politique de confidentialité</Link> et les <Link className="underline" to="/conditions">conditions d'utilisation</Link>.</p>}
-        {piShown && emailShown && <p className="text-center text-xs uppercase tracking-wide text-slate-400">ou</p>}
-        {emailShown && <form onSubmit={submit} className="space-y-4">
-          <Field label={t('auth.email')}><Input name="email" type="email" autoComplete="email" required /></Field>
-          <Field label={t('auth.password')}><Input name="password" type="password" autoComplete="current-password" required /></Field>
-          <Button type="submit" busy={busy} className="w-full">{t('nav.login')}</Button>
-          <div className="flex justify-between text-sm"><Link className="text-navy-700 underline" to="/mot-de-passe-oublie">{t('auth.forgot')}</Link>{cfg.surface !== 'backoffice' && <Link className="font-semibold text-navy-700 underline" to="/inscription">{t('nav.register')}</Link>}</div>
-        </form>}
+    <div className="relative isolate flex min-h-screen items-center justify-center overflow-hidden px-4 py-8">
+      <img src="/brand/slides/s2.webp" alt="" aria-hidden className="kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-navy-900/85 via-navy-900/70 to-navy-900/90" aria-hidden />
+      <div className="absolute right-4 top-4"><LangSwitch light /></div>
+      <div className="w-full max-w-md text-center">
+        <div className="mx-auto mb-6 inline-flex rounded-2xl bg-white/95 px-4 py-2 shadow-lg backdrop-blur"><Logo /></div>
+        <h1 className="text-3xl font-extrabold text-white drop-shadow">{t('welcome.title')}</h1>
+        <p className="mt-3 text-sm text-navy-50 drop-shadow sm:text-base">{t('welcome.tagline')}</p>
+        <p className="mt-1 text-sm font-semibold text-gold-400 drop-shadow">{t('welcome.bilingual')}</p>
+        <Card className="rise mt-6 !p-6 text-left shadow-xl">
+          {cfg?.pi.network === 'testnet' && <div className="mb-3"><Alert kind="info">{getLocale() === 'en' ? 'Test version (Testnet): no real Pi is used.' : "Version d'essai (Testnet) : aucun vrai Pi n'est utilisé."}</Alert></div>}
+          {err && <div className="mb-3"><Alert>{err}</Alert></div>}
+          <Button type="button" busy={piBusy || !cfg} variant="gold" className="w-full" onClick={piLogin}>{t('welcome.pi')}</Button>
+          <p className="mt-3 text-xs text-slate-500">{t('welcome.note')} <Link to="/confidentialite" className="underline">{t('welcome.privacy')}</Link> {t('welcome.and')} <Link to="/conditions" className="underline">{t('welcome.terms')}</Link>.</p>
+        </Card>
       </div>
-    </Frame>
+    </div>
   );
 }
 
@@ -77,75 +78,13 @@ export function CompleteProfile() {
   );
 }
 
-export function Register() {
-  const { me, refresh } = useAuth(); const nav = useNavigate(); const cfg = usePublicConfig();
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const justRegistered = useRef(false);
-  if (cfg && cfg.surface !== 'full') return <Navigate to="/connexion" replace />;
-  if (me && !justRegistered.current) return <Navigate to={home(me.user.role)} replace />;
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    try { await api('/auth/register', { body: { ...f, phone: f.phone || undefined } }); justRegistered.current = true; await refresh(); nav('/parent/enfants'); }
-    catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
-  };
-  return (
-    <Frame title={t('auth.registerTitle')}>
-      <form onSubmit={submit} className="space-y-4">
-        {err && <Alert>{err}</Alert>}
-        <div className="grid grid-cols-2 gap-3"><Field label={t('auth.firstName')}><Input name="firstName" required autoComplete="given-name" /></Field><Field label={t('auth.lastName')}><Input name="lastName" required autoComplete="family-name" /></Field></div>
-        <Field label={t('auth.email')}><Input name="email" type="email" required autoComplete="email" /></Field>
-        <Field label={t('auth.phone')}><Input name="phone" type="tel" autoComplete="tel" placeholder="+229 …" /></Field>
-        <Field label={t('auth.password')} hint={t('auth.passwordHint')}><Input name="password" type="password" required minLength={8} autoComplete="new-password" /></Field>
-        <Button type="submit" busy={busy} variant="gold" className="w-full">Créer mon compte</Button>
-        <p className="text-center text-sm text-slate-600">Déjà un compte ? <Link className="font-semibold text-navy-700 underline" to="/connexion">{t('nav.login')}</Link></p>
-        <p className="text-xs text-slate-500">En créant un compte, vous acceptez la <Link className="underline" to="/confidentialite">politique de confidentialité</Link>.</p>
-      </form>
-    </Frame>
-  );
-}
-
-export function Forgot() {
-  const [sent, setSent] = useState<string | null>(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    try { const r = await api<{ message: string; devToken?: string }>('/auth/forgot-password', { body: { email: new FormData(e.currentTarget).get('email') } }); setSent(r.message + (r.devToken ? ` [mode développement] /reinitialiser?token=${r.devToken}` : '')); }
-    catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
-  };
-  return (
-    <Frame title="Mot de passe oublié">
-      {sent ? <Alert kind="success">{sent}</Alert> : (
-        <form onSubmit={submit} className="space-y-4">{err && <Alert>{err}</Alert>}
-          <Field label={t('auth.email')}><Input name="email" type="email" required /></Field>
-          <Button type="submit" busy={busy} className="w-full">Envoyer le lien</Button></form>)}
-      <p className="mt-4 text-center text-sm"><Link className="underline" to="/connexion">{t('common.back')}</Link></p>
-    </Frame>
-  );
-}
-
-export function Reset() {
-  const [sp] = useSearchParams(); const nav = useNavigate();
-  const [err, setErr] = useState(''); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    try { await api('/auth/reset-password', { body: { token: sp.get('token'), password: new FormData(e.currentTarget).get('password') } }); setDone(true); setTimeout(() => nav('/connexion'), 1800); }
-    catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
-  };
-  return (
-    <Frame title="Nouveau mot de passe">
-      {done ? <Alert kind="success">Mot de passe modifié. Redirection vers la connexion…</Alert> : (
-        <form onSubmit={submit} className="space-y-4">{err && <Alert>{err}</Alert>}
-          <Field label="Nouveau mot de passe" hint={t('auth.passwordHint')}><Input name="password" type="password" required minLength={8} autoComplete="new-password" /></Field>
-          <Button type="submit" busy={busy} className="w-full">{t('common.save')}</Button></form>)}
-    </Frame>
-  );
-}
-
 export function Privacy() {
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-12 text-slate-700">
       <h1 className="text-3xl font-extrabold text-navy-800">Politique de confidentialité</h1>
       <Alert kind="info">Ce texte est un modèle de travail. Il doit être relu et validé par la direction (et un conseil juridique) avant la mise en production, notamment au regard de la loi béninoise sur la protection des données personnelles.</Alert>
+      <h2 className="text-xl font-bold text-navy-800">Responsable du traitement</h2>
+      <p>L'application « ENFANTS BÉNIS Schools » est éditée et exploitée par le promoteur du Complexe scolaire Enfants Bénis, <b>DAAVO SEHO FRANCOIS</b> (Bénin). Pour toute question sur vos données, contactez l'établissement via la page Contact.</p>
       <h2 className="text-xl font-bold text-navy-800">Données concernées</h2>
       <p>Nous traitons les informations des parents (identité, coordonnées), des élèves (identité, scolarité, présences, résultats) et des paiements, uniquement pour la gestion de la scolarité et la communication avec les familles.</p>
       <h2 className="text-xl font-bold text-navy-800">Confidentialité des dossiers d'enfants</h2>
@@ -165,6 +104,8 @@ export function Terms() {
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-12 text-slate-700">
       <h1 className="text-3xl font-extrabold text-navy-800">Conditions d'utilisation</h1>
       <Alert kind="info">Ce texte est un modèle de travail. Il doit être relu et validé par la direction et un conseil juridique avant la mise en production.</Alert>
+      <h2 className="text-xl font-bold text-navy-800">Éditeur</h2>
+      <p>Cette application est éditée par le promoteur du Complexe scolaire Enfants Bénis, <b>DAAVO SEHO FRANCOIS</b> (Bénin).</p>
       <h2 className="text-xl font-bold text-navy-800">Usage</h2>
       <p>Cet espace permet aux parents de suivre la scolarité de leurs enfants, de consulter les résultats et de régler les frais de scolarité. Chaque parent ne consulte que les dossiers de ses propres enfants.</p>
       <h2 className="text-xl font-bold text-navy-800">Paiements en Pi</h2>

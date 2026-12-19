@@ -1,149 +1,104 @@
 import { Link } from 'react-router-dom';
-import { BookOpen, GraduationCap, HeartHandshake, MapPin, Mail, Phone, ShieldCheck, Sparkles, Baby, Wrench, Smartphone, LineChart } from 'lucide-react';
-import { api, fmtDate } from '../lib/api';
-import { useAsync } from '../lib/useAsync';
-import { Button, Card, Empty, Loadable } from '../components/ui';
-import { LogoMark } from '../components/Logo';
-import { t } from '../i18n';
+import { ArrowRight, BadgeCheck, Hammer, HeartHandshake, MapPinned, Smartphone, Wallet, GraduationCap } from 'lucide-react';
+import { Button } from '../components/ui';
+import HeroCarousel from '../components/HeroCarousel';
+import { LevelPhoto } from './public/Levels';
+import { AnnGrid } from './public/Life';
+import { ORDERS } from '../lib/vitrine';
+import { useAnnouncements, useGallery, useSchools } from '../lib/publicData';
 
-interface School { id: string; name: string; address: string | null; city: string | null; phone: string | null; email: string | null; latitude: number | null; longitude: number | null; vitrine: { history?: string; vision?: string; values?: string; infrastructure?: string; hours?: string } }
-interface Ann { id: string; title: string; body: string; kind: string; imageUrl: string | null; eventDate: string | null; createdAt: string }
-
-const orders = [
-  { icon: Baby, title: 'Maternel', text: 'Petite, moyenne et grande section : éveil, langage et découverte dans un cadre bienveillant.' },
-  { icon: BookOpen, title: 'Primaire', text: 'Du CI au CM2 : les fondamentaux de la lecture, de l\'écriture et du calcul.' },
-  { icon: GraduationCap, title: 'Secondaire général', text: 'Collège et lycée, avec les séries proposées par l\'établissement.' },
-  { icon: Wrench, title: 'Technique et professionnel', text: 'Filières et spécialités orientées vers un métier.' },
-];
-const defaultValues = ['Excellence', 'Rigueur', 'Bienveillance', 'Respect', 'Ouverture sur l\'avenir'];
-
-function Section({ id, title, kicker, children, tint }: { id?: string; title: string; kicker?: string; children: React.ReactNode; tint?: boolean }) {
-  return (
-    <section id={id} className={`scroll-mt-20 py-14 ${tint ? 'bg-white' : ''}`}>
-      <div className="mx-auto max-w-6xl px-4">
-        {kicker && <p className="text-sm font-bold uppercase tracking-widest text-gold-600">{kicker}</p>}
-        <h2 className="mb-8 mt-1 text-3xl font-extrabold text-navy-800">{title}</h2>
-        {children}
-      </div>
-    </section>
-  );
-}
-
-function AnnList({ items, empty }: { items: Ann[]; empty: string }) {
-  if (!items.length) return <Empty>{empty}</Empty>;
-  return (
-    <div className="grid gap-4 md:grid-cols-3">
-      {items.map((a) => (
-        <Card key={a.id} className="rise">
-          {a.imageUrl && <img src={a.imageUrl} alt="" loading="lazy" className="mb-3 h-40 w-full rounded-xl object-cover" />}
-          <p className="text-xs font-semibold text-slate-500">{fmtDate(a.eventDate ?? a.createdAt)}</p>
-          <h3 className="mt-1 text-lg font-bold text-navy-800">{a.title}</h3>
-          <p className="mt-2 line-clamp-4 text-slate-600">{a.body}</p>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
+/** Accueil : uniquement la vitrine (publicité et marketing). Chaque sujet détaillé a son propre onglet. */
 export default function Home() {
-  const schools = useAsync(() => api<{ schools: School[] }>('/public/schools'));
-  const anns = useAsync(() => api<{ announcements: Ann[] }>('/public/announcements'));
-  const media = useAsync(() => api<{ media: { id: string; kind: string; url: string; caption: string | null }[] }>('/public/gallery'));
-  const list = schools.data?.schools ?? [];
-  const main = list[0];
-  const by = (k: string) => (anns.data?.announcements ?? []).filter((a) => a.kind === k);
-
+  const schools = useSchools(); const anns = useAnnouncements(); const media = useGallery();
+  const n = schools.data?.schools.length || 2;
+  const news = (anns.data?.announcements ?? []).filter((a) => a.kind === 'ACTUALITE' || a.kind === 'EVENEMENT').slice(0, 3);
+  const pics = (media.data?.media ?? []).filter((m) => m.kind !== 'video').slice(0, 4);
   return (
     <>
-      <section className="relative overflow-hidden bg-navy-800 text-white">
-        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-gold-500/10" aria-hidden />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:grid-cols-2 md:py-24">
-          <div className="rise">
-            <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-gold-400"><Sparkles className="h-4 w-4" />Bénin · Éducation</p>
-            <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl">Des enfants bénis, un avenir <span className="text-gold-400">éclairé</span>.</h1>
-            <p className="mt-5 max-w-xl text-lg text-navy-100">ENFANTS BÉNIS Schools réunit la vie de l'école et celle des familles : inscriptions, suivi scolaire, communication et règlement des frais, dans un seul espace sécurisé.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/inscription"><Button variant="gold">Inscrire mon enfant</Button></Link>
-              <Link to="/connexion"><Button variant="ghost">Accéder à l'espace parent</Button></Link>
+      <section className="hero-bg relative isolate overflow-hidden text-white">
+        <HeroCarousel />
+        <div className="absolute inset-0 bg-gradient-to-b from-navy-900/80 via-navy-900/55 to-navy-900/85 lg:bg-gradient-to-r lg:from-navy-900 lg:via-navy-900/65 lg:to-navy-900/10" aria-hidden />
+        <div className="relative mx-auto flex min-h-[480px] max-w-6xl items-end px-4 pb-16 pt-8 sm:min-h-[520px] lg:min-h-[560px] lg:items-center">
+          <div className="rise max-w-xl text-center lg:text-left">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-gold-400 ring-1 ring-white/20 backdrop-blur sm:text-xs">Inscriptions ouvertes · Rentrée mi-septembre</p>
+            <h1 className="mt-3 text-[1.75rem] font-extrabold leading-tight drop-shadow-lg sm:text-4xl lg:text-5xl">Apprendre, <span className="text-gold-400">grandir</span>, réussir<span className="text-gold-400">.</span></h1>
+            <p className="mt-2 text-sm text-navy-50 drop-shadow sm:text-base">Le Complexe scolaire <b className="text-white">Enfants Bénis</b> accompagne vos enfants de la maternelle au secondaire, du technique au métier, avec un enseignement bilingue (français–anglais) dès la maternelle.</p>
+            <div className="mt-4 flex items-center justify-center gap-2 lg:justify-start">
+              <Link to="/admission" className="flex-1 lg:flex-none"><Button variant="gold" size="sm" className="w-full whitespace-nowrap shadow-lg shadow-black/30">Inscrire mon enfant</Button></Link>
+              <Link to="/enseignements" className="flex-1 lg:flex-none"><Button variant="ghost" size="sm" className="w-full whitespace-nowrap">Découvrir les parcours</Button></Link>
             </div>
           </div>
-          <div className="hidden justify-center md:flex"><div className="rounded-[2rem] bg-white/5 p-10 ring-1 ring-white/10"><LogoMark size={190} /></div></div>
         </div>
       </section>
 
-      <Section id="ecole" kicker="L'école" title="Présentation, vision et valeurs">
-        <div className="grid gap-6 md:grid-cols-3">
-          <Card className="md:col-span-2">
-            <h3 className="mb-2 text-lg font-bold text-navy-800">Notre établissement</h3>
-            <p className="whitespace-pre-line text-slate-600">{main?.vitrine.history || "Le Complexe scolaire Enfants Bénis accompagne les élèves de la maternelle au secondaire. L'historique détaillé de l'école sera publié ici par la direction."}</p>
-            {main?.vitrine.infrastructure && <><h3 className="mb-2 mt-5 text-lg font-bold text-navy-800">Infrastructures</h3><p className="whitespace-pre-line text-slate-600">{main.vitrine.infrastructure}</p></>}
-          </Card>
-          <Card>
-            <h3 className="mb-2 flex items-center gap-2 text-lg font-bold text-navy-800"><HeartHandshake className="h-5 w-5 text-gold-600" />Vision et valeurs</h3>
-            {main?.vitrine.vision && <p className="mb-3 whitespace-pre-line text-slate-600">{main.vitrine.vision}</p>}
-            <ul className="flex flex-wrap gap-2">{(main?.vitrine.values ? main.vitrine.values.split('\n').filter(Boolean) : defaultValues).map((v) => <li key={v} className="rounded-full bg-gold-100 px-3 py-1 text-sm font-semibold text-navy-800">{v}</li>)}</ul>
-          </Card>
+      <section aria-label="L'école en bref" className="relative z-10 mx-auto -mt-10 max-w-6xl px-4">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-slate-200 shadow-xl ring-1 ring-slate-200 md:grid-cols-4">
+          {[[`${n} site${n > 1 ? 's' : ''}`, `en activité${n > 1 ? '' : ''}, d'autres à venir`], ['Maternelle → Tle', 'général, technique, professionnel'], ['7 métiers', 'en formation professionnelle'], ['Sept. → Juin', "l'année scolaire officielle"]].map(([a, b]) => (
+            <div key={a} className="bg-white p-4 text-center md:p-6"><p className="text-xl font-extrabold text-navy-800 md:text-2xl">{a}</p><p className="mt-0.5 text-sm text-slate-500">{b}</p></div>
+          ))}
         </div>
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
-          {[[ShieldCheck, 'Données protégées', "Les informations des enfants restent privées et accessibles uniquement à leurs parents."], [Smartphone, 'Pensé pour le mobile', 'Utilisable sur smartphone Android et dans Pi Browser, même avec une connexion limitée.'], [LineChart, 'Suivi clair', 'Résultats, absences et paiements consultables en quelques touches.']].map(([I, h, p]) => {
-            const Icon = I as typeof ShieldCheck; return <div key={h as string} className="flex gap-3"><Icon className="mt-1 h-6 w-6 shrink-0 text-success-500" /><div><b className="text-navy-800">{h as string}</b><p className="text-slate-600">{p as string}</p></div></div>;
-          })}
-        </div>
-      </Section>
+      </section>
 
-      <Section id="enseignements" kicker="Parcours" title="Nos ordres d'enseignement" tint>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {orders.map(({ icon: I, title, text }) => <Card key={title}><div className="mb-3 inline-flex rounded-xl bg-navy-50 p-3 text-navy-700"><I className="h-6 w-6" /></div><h3 className="text-lg font-bold text-navy-800">{title}</h3><p className="mt-1 text-slate-600">{text}</p></Card>)}
-        </div>
-      </Section>
-
-      <Section id="actualites" kicker="Vie de l'école" title="Actualités et événements">
-        <Loadable loading={anns.loading} error={anns.error} retry={anns.reload}>
-          <h3 className="mb-3 font-bold text-navy-800">Actualités</h3><AnnList items={by('ACTUALITE')} empty="Aucune actualité publiée pour le moment." />
-          <h3 className="mb-3 mt-8 font-bold text-navy-800">Événements à venir</h3><AnnList items={by('EVENEMENT')} empty="Aucun événement annoncé pour le moment." />
-          {(by('RESULTAT').length > 0) && <><h3 className="mb-3 mt-8 font-bold text-navy-800">Résultats et distinctions</h3><AnnList items={by('RESULTAT')} empty="" /></>}
-          {(by('TEMOIGNAGE').length > 0) && <><h3 className="mb-3 mt-8 font-bold text-navy-800">Témoignages</h3><AnnList items={by('TEMOIGNAGE')} empty="" /></>}
-        </Loadable>
-      </Section>
-
-      {!!media.data?.media.length && (
-        <Section title="Galerie" tint>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {media.data.media.map((m) => m.kind === 'video'
-              ? <video key={m.id} src={m.url} controls preload="none" className="aspect-video w-full rounded-xl bg-black" />
-              : <img key={m.id} src={m.url} alt={m.caption ?? ''} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />)}
+      <section className="py-12 md:py-16">
+        <div className="mx-auto max-w-6xl px-4">
+          <p className="text-sm font-bold uppercase tracking-widest text-gold-600">Nos parcours</p>
+          <h2 className="mb-6 mt-1 text-2xl font-extrabold text-navy-800 md:text-3xl">Une voie pour chaque enfant</h2>
+          <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-3 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 lg:grid-cols-5">
+            {ORDERS.map((o) => (
+              <Link key={o.slug} to={`/enseignements/${o.slug}`} className="group card-lift w-64 shrink-0 snap-start overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 md:w-auto">
+                <LevelPhoto o={o} />
+                <p className="flex items-center justify-between p-4 font-bold text-navy-800">En savoir plus <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></p>
+              </Link>
+            ))}
           </div>
-        </Section>
+        </div>
+      </section>
+
+      <section className="bg-white py-12 md:py-16">
+        <div className="mx-auto grid max-w-6xl gap-5 px-4 md:grid-cols-3">
+          <Link to="/admission" className="hero-bg group relative overflow-hidden rounded-3xl p-7 text-white md:col-span-2">
+            <img src="/brand/hero-mobile.webp" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-25 transition duration-500 group-hover:scale-105" />
+            <div className="relative"><p className="text-sm font-bold uppercase tracking-widest text-gold-400">Rentrée de mi-septembre</p><h3 className="mt-2 text-3xl font-extrabold md:text-4xl">Les inscriptions sont ouvertes</h3><p className="mt-3 max-w-lg text-navy-100">Déposez le dossier de votre enfant en ligne, joignez ses pièces et suivez la réponse de l'école depuis votre téléphone.</p><span className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gold-500 px-5 py-3 font-bold text-navy-900">Comment s'inscrire <ArrowRight className="h-5 w-5" /></span></div>
+          </Link>
+          <Link to="/enseignements/professionnel" className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-700 p-7 text-white">
+            <Hammer className="absolute -bottom-6 -right-4 h-40 w-40 text-white/20" />
+            <div className="relative"><p className="text-sm font-bold uppercase tracking-widest text-emerald-100">Formation professionnelle</p><h3 className="mt-2 text-2xl font-extrabold">Un métier en 3 ans</h3><p className="mt-2 text-emerald-50">Couture, maçonnerie, coiffure, joaillerie…</p><span className="mt-5 inline-flex items-center gap-1 font-bold">Voir les métiers <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span></div>
+          </Link>
+        </div>
+      </section>
+
+      <section className="py-12 md:py-16">
+        <div className="mx-auto max-w-6xl px-4">
+          <p className="text-sm font-bold uppercase tracking-widest text-gold-600">Pourquoi Enfants Bénis</p>
+          <h2 className="mb-6 mt-1 text-2xl font-extrabold text-navy-800 md:text-3xl">Une école proche, une école connectée</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[[HeartHandshake, 'Un cadre bienveillant', "Des classes à taille humaine et un suivi attentif de chaque élève.", '/ecole'], [GraduationCap, 'Du premier jour au métier', 'Maternelle, primaire, secondaire, technique et formation professionnelle au même endroit.', '/enseignements'], [Smartphone, 'Tout dans une application', 'Résultats, présences, messages et paiements, depuis votre téléphone.', '/admission'], [Wallet, 'Paiement en Pi', 'Réglez les frais en Pi, avec reçu et suivi clair de chaque versement.', '/admission#paiement']].map(([I, t, d, to]) => {
+              const Icon = I as typeof Wallet; return (
+                <Link key={t as string} to={to as string} className="card-lift rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-navy-800 text-gold-400"><Icon className="h-6 w-6" /></span>
+                  <h3 className="mt-3 font-bold text-navy-800">{t as string}</h3><p className="mt-1 text-sm text-slate-600">{d as string}</p>
+                </Link>);
+            })}
+          </div>
+        </div>
+      </section>
+
+      {(news.length > 0 || pics.length > 0) && (
+        <section className="bg-white py-12 md:py-16"><div className="mx-auto max-w-6xl px-4">
+          {news.length > 0 && <><div className="mb-5 flex items-end justify-between"><h2 className="text-2xl font-extrabold text-navy-800 md:text-3xl">À la une</h2><Link to="/vie-scolaire" className="font-bold text-navy-800 underline">Toute la vie de l'école</Link></div><AnnGrid items={news} empty="" /></>}
+          {pics.length > 0 && <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">{pics.map((m) => <Link key={m.id} to="/vie-scolaire#galerie"><img src={m.url} alt={m.caption ?? ''} loading="lazy" className="aspect-square w-full rounded-xl object-cover" /></Link>)}</div>}
+        </div></section>
       )}
 
-      <Section id="contact" kicker="Nous trouver" title="Coordonnées et localisation" tint={!media.data?.media.length}>
-        <Loadable loading={schools.loading} error={schools.error} retry={schools.reload}>
-          {!list.length ? <Empty>Les coordonnées seront publiées prochainement.</Empty> : (
-            <div className="grid gap-6 md:grid-cols-2">
-              {list.map((s) => (
-                <Card key={s.id}>
-                  <h3 className="text-lg font-bold text-navy-800">{s.name}</h3>
-                  {s.vitrine.hours && <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{s.vitrine.hours}</p>}
-                  <ul className="mt-3 space-y-2 text-slate-700">
-                    {(s.address || s.city) && <li className="flex gap-2"><MapPin className="h-5 w-5 shrink-0 text-gold-600" />{[s.address, s.city].filter(Boolean).join(', ')}</li>}
-                    {s.phone && <li className="flex gap-2"><Phone className="h-5 w-5 shrink-0 text-gold-600" /><a href={`tel:${s.phone}`}>{s.phone}</a></li>}
-                    {s.email && <li className="flex gap-2"><Mail className="h-5 w-5 shrink-0 text-gold-600" /><a href={`mailto:${s.email}`}>{s.email}</a></li>}
-                  </ul>
-                  {s.latitude != null && s.longitude != null && (
-                    <iframe title={`Carte — ${s.name}`} loading="lazy" className="mt-4 h-56 w-full rounded-xl ring-1 ring-slate-200"
-                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${s.longitude - 0.01}%2C${s.latitude - 0.006}%2C${s.longitude + 0.01}%2C${s.latitude + 0.006}&layer=mapnik&marker=${s.latitude}%2C${s.longitude}`} />
-                  )}
-                </Card>
-              ))}
-            </div>
-          )}
-        </Loadable>
-        <div className="mt-10 rounded-2xl bg-navy-800 p-8 text-center text-white">
-          <h3 className="text-2xl font-extrabold">Prêt à rejoindre la famille Enfants Bénis ?</h3>
+      <section className="py-12 md:py-16"><div className="mx-auto max-w-6xl px-4">
+        <div className="hero-bg relative overflow-hidden rounded-3xl p-8 text-center text-white md:p-12">
+          <img src="/brand/logo.webp" alt="" aria-hidden className="mx-auto mb-4 h-24 w-24 rounded-full bg-white p-0.5 shadow-lg ring-2 ring-gold-400" />
+          <h2 className="text-2xl font-extrabold md:text-3xl">Rejoignez la famille Enfants Bénis</h2>
           <p className="mx-auto mt-2 max-w-xl text-navy-100">Créez votre compte, ajoutez vos enfants et déposez votre demande d'inscription en ligne.</p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3"><Link to="/inscription"><Button variant="gold">{t('nav.register')}</Button></Link><Link to="/connexion"><Button variant="ghost">{t('nav.login')}</Button></Link></div>
+          <div className="mt-5 flex flex-wrap justify-center gap-3"><Link to="/connexion"><Button variant="gold">Se connecter avec Pi</Button></Link><Link to="/contact"><Button variant="ghost"><MapPinned className="h-4 w-4" />Nous trouver</Button></Link></div>
+          <p className="mt-4 flex items-center justify-center gap-2 text-sm text-navy-200"><BadgeCheck className="h-4 w-4 text-gold-400" />Les données des enfants restent privées.</p>
         </div>
-      </Section>
+      </div></section>
     </>
   );
 }

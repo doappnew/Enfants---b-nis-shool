@@ -65,9 +65,12 @@ export const Badge = ({ code, label }: { code: string; label?: string }) =>
 
 export function PageTitle({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-extrabold text-navy-800 sm:text-3xl">{title}</h1>{sub && <p className="mt-1 text-slate-600">{sub}</p>}</div>
-      {action}
+    <div className="hero-bg relative mb-6 overflow-hidden rounded-2xl p-4 text-white shadow-md sm:p-6">
+      <div className="dots absolute inset-0 opacity-50" aria-hidden /><div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-gold-500 via-gold-400 to-transparent" aria-hidden />
+      <div className="relative flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0"><h1 className="text-xl font-extrabold sm:text-3xl">{title}</h1>{sub && <p className="mt-1 max-w-2xl text-sm text-navy-100 sm:text-base">{sub}</p>}</div>
+        {action && <div className="text-navy-900">{action}</div>}
+      </div>
     </div>
   );
 }

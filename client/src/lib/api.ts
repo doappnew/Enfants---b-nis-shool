@@ -4,6 +4,12 @@ export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) { super(message); }
 }
 
+/** Jeton de session (connexion Pi) : le cookie peut être refusé quand le Pi Browser affiche l'application dans un cadre pinet.com. */
+let memToken: string | null = null;
+const TK = 'eb_session';
+export const getSessionToken = () => { try { return memToken ?? localStorage.getItem(TK); } catch { return memToken; } };
+export const setSessionToken = (t: string | null) => { memToken = t; try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch { /* stockage indisponible : on garde la mémoire */ } };
+
 type Opts = { method?: string; body?: unknown; form?: FormData };
 
 export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
@@ -12,7 +18,7 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
     res = await fetch(`/api${path}`, {
       method: opts.method ?? (opts.body || opts.form ? 'POST' : 'GET'),
       credentials: 'include',
-      headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: { ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(getSessionToken() ? { Authorization: `Bearer ${getSessionToken()}` } : {}) },
       body: opts.form ?? (opts.body ? JSON.stringify(opts.body) : undefined),
     });
   } catch {
