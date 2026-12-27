@@ -1,7 +1,7 @@
 import type { Key } from './fr';
 /** English dictionary (same keys as fr.ts). */
 export const en: Record<Key, string> = {
-  'app.name': 'ENFANTS BÉNIS Schools',
+  'app.name': 'UNIVERS SCOLAIRES « ENFANTS BÉNIS »',
   'nav.home': 'Home', 'nav.about': 'The school', 'nav.levels': 'Programs', 'nav.news': 'News',
   'nav.contact': 'Contact', 'nav.login': 'Sign in', 'nav.register': 'Sign up', 'nav.parentSpace': 'Parent area',
   'nav.logout': 'Sign out', 'nav.admin': 'Administration',

@@ -4,7 +4,7 @@ import { PERMISSIONS } from '../lib/permissions.js';
 import { SCHEDULE_TEXT, SERIES, seedDefaultLevels } from '../lib/structure.js';
 
 /**
- * Charge la structure réelle d'ENFANTS BÉNIS Schools : 5 sites (2 en activité, 3 à venir), niveaux, classes par série/filière
+ * Charge la structure réelle d'UNIVERS SCOLAIRES « ENFANTS BÉNIS » : 5 sites (2 en activité, 3 à venir), niveaux, classes par série/filière
  * et un barème de TARIFS DE TEST EN PI (estimations). Les vrais montants sont saisis ensuite par l'administrateur (menu « Barème des frais »).
  * Idempotent : ne modifie jamais un tarif ou un réglage déjà présent. Aucune donnée d'élève ou de parent.
  */

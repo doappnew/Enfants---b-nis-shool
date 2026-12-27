@@ -9,6 +9,6 @@ if (process.env.RUN_MIGRATIONS === 'true') { await runMigrations(); console.log(
 if (process.env.RUN_SEED === 'true') { const { seed } = await import('./db/seed.js'); await seed(); }
 
 const app = createApp();
-const server = app.listen(config.port, () => console.log(`ENFANTS BÉNIS Schools — API sur le port ${config.port}`));
+const server = app.listen(config.port, () => console.log(`UNIVERS SCOLAIRES « ENFANTS BÉNIS » — API sur le port ${config.port}`));
 const stop = () => server.close(() => pool.end().then(() => process.exit(0)));
 process.on('SIGTERM', stop); process.on('SIGINT', stop);

@@ -1,6 +1,6 @@
 /** Dictionnaire français. Pour l'anglais : créer en.ts avec les mêmes clés et l'enregistrer dans i18n/index.ts. */
 export const fr = {
-  'app.name': 'ENFANTS BÉNIS Schools',
+  'app.name': 'UNIVERS SCOLAIRES « ENFANTS BÉNIS »',
   'nav.home': 'Accueil', 'nav.about': "L'école", 'nav.levels': 'Enseignements', 'nav.news': 'Actualités',
   'nav.contact': 'Contact', 'nav.login': 'Connexion', 'nav.register': "S'inscrire", 'nav.parentSpace': 'Espace parent',
   'nav.logout': 'Se déconnecter', 'nav.admin': 'Administration',

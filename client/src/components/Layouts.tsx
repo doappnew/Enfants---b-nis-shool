@@ -41,7 +41,7 @@ export function PublicLayout() {
         <div className="mx-auto grid max-w-6xl gap-8 px-4 md:grid-cols-3">
           <div><Logo light /><p className="mt-3 max-w-xs">Apprendre-Grandir et Réussir, de la MATERNELLE aux cours PRIMAIRE, SECONDAIRE d'enseignement général, technique et professionnel.</p></div>
           <ul className="grid grid-cols-2 gap-2">{links.map(([h, l]) => <li key={h}><Link className="hover:text-white" to={h}>{l}</Link></li>)}<li><Link className="hover:text-white" to="/connexion">Connexion</Link></li></ul>
-          <p>© {new Date().getFullYear()} ENFANTS BÉNIS Schools — Bénin<br /><Link className="underline" to="/confidentialite">Politique de confidentialité</Link> · <Link className="underline" to="/conditions">Conditions</Link></p>
+          <p>© {new Date().getFullYear()} UNIVERS SCOLAIRES « ENFANTS BÉNIS » — Bénin<br /><Link className="underline" to="/confidentialite">Politique de confidentialité</Link> · <Link className="underline" to="/conditions">Conditions</Link></p>
         </div>
       </footer>
       <nav aria-label="Onglets" className={`tabbar safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur transition-transform duration-300 md:hidden ${hide ? 'translate-y-full' : ''}`}>

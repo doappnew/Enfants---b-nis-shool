@@ -1,4 +1,4 @@
-# ENFANTS BÉNIS Schools
+# UNIVERS SCOLAIRES « ENFANTS BÉNIS »
 
 Plateforme de gestion scolaire (Bénin) : vitrine publique, inscriptions, espace parent, administration multi-établissements.
 Cette version livre la **Phase 1** du cahier des charges. Les phases 2 à 6 sont décrites dans `docs/ARCHITECTURE.md`.
