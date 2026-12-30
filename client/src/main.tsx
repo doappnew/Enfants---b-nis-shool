@@ -15,6 +15,7 @@ import Life from './pages/public/Life';
 import Contact from './pages/public/Contact';
 import Shop from './pages/public/Shop';
 import { ParentLibrary } from './pages/parent/Shop';
+import { ParentProfile } from './features/testReceive/ProfilePage'; // test-receive
 import { Discounts, GradesOverview, Moratoriums, Parents, ReportsHub, SettingsHub, Teachers } from './pages/admin/Directory';
 import { LibraryAdmin } from './pages/admin/Shop';
 import { CompleteProfile, Login, Privacy, Terms } from './pages/Auth';
@@ -117,6 +118,7 @@ const mount = () => createRoot(document.getElementById('root')!).render(
             <Route path="calendrier" element={<><PageTitle title="Calendrier scolaire" /><CalendarPanel /></>} />
             <Route path="messages" element={<Messages />} />
             <Route path="notifications" element={<Notifications />} />
+            <Route path="profil" element={<ParentProfile />} /> {/* test-receive */}
           </Route>
           <Route path="enseignant" element={<Guard space="teacher"><TeacherLayout /></Guard>}>
             <Route index element={<TeacherHome />} />

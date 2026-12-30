@@ -24,6 +24,7 @@ import { teachingRouter } from './routes/teaching.js';
 import { reportsRouter } from './routes/reports.js';
 import { familyRouter } from './routes/family.js';
 import { financeRouter } from './routes/finance.js';
+import { mountTestReceive } from './features/testReceive/index.js'; // test-receive
 import { piRouter } from './routes/pi.js';
 import { messagesRouter } from './routes/messages.js';
 import { exportsRouter } from './routes/exports.js';
@@ -84,6 +85,7 @@ export function createApp() {
   app.use('/api/family', familyRouter);
   app.use('/api/finance', financeRouter);
   app.use('/api/pi', piRouter);
+  mountTestReceive(app); // test-receive
   app.use('/api/messages', messagesRouter);
   app.use('/api/exports', exportsRouter);
 

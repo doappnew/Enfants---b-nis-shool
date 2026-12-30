@@ -180,6 +180,7 @@ export const ParentLayout = () => (
     { to: '/parent/bibliotheque', label: 'Bibliothèque', icon: <BookOpen className={ic} />, tab: true },
     { to: '/parent/calendrier', label: 'Calendrier', icon: <CalendarCheck className={ic} /> },
     { to: '/parent/notifications', label: 'Notifications', icon: <Bell className={ic} /> },
+    { to: '/parent/profil', label: 'Profil', icon: <UserRound className={ic} /> }, // test-receive
   ]} />
 );
 export { ShieldCheck };

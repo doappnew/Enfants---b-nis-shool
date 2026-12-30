@@ -118,3 +118,7 @@ Cours et guides PDF par niveau (CI, CP…), ajoutés à tout moment par l'admini
 
 ## Stockage Supabase (documents, galerie, bibliothèque)
 En production, tous les fichiers vont dans le seau Supabase Storage **privé** `eb-files` (jamais servi directement : toujours via l'API, après contrôle d'accès). Variables Render : `SUPABASE_URL` (adresse du projet) et `SUPABASE_SERVICE_KEY` (clé de service, serveur uniquement, jamais dans Git ni côté client). Sans ces variables (développement/tests), le disque local `STORAGE_DIR` est utilisé.
+
+
+## Test de réception (Testnet uniquement)
+Fonction amovible, éteinte par défaut : l'application envoie quelques Test-Pi à 5 pionniers au plus. Voir [docs/TEST_RECEPTION.md](docs/TEST_RECEPTION.md). Ne pas la copier dans la version Mainnet.

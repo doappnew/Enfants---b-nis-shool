@@ -52,3 +52,6 @@ export const cancelPayment = (id: string) => call<PiPayment>('POST', `/payments/
 /** Montants en Pi : 7 décimales maximum, arrondi vers le haut (l'école n'est jamais lésée par l'arrondi). */
 export const toPiAmount = (fcfa: number, rate: number) => Math.ceil((fcfa / rate) * 1e7 - 1e-6) / 1e7;
 export const samePiAmount = (a: number, b: number | string) => Math.round(a * 1e7) === Math.round(Number(b) * 1e7);
+
+/** Paiement application → utilisateur (A2U) : « Test de réception » (voir src/features/testReceive). */
+export const createPayment = (payment: { amount: number; memo: string; metadata: Record<string, unknown>; uid: string }) => call<PiPayment>('POST', '/payments', { key: true }, { payment });
