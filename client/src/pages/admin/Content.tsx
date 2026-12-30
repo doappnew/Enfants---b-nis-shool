@@ -1,3 +1,5 @@
+import { MEDIA_CATEGORIES } from '../../lib/vitrine';
+import { EDU_ORDERS } from '../../lib/orders';
 import { useState, type FormEvent } from 'react';
 import { Download, Trash2 } from 'lucide-react';
 import { api, errMsg } from '../../lib/api';
@@ -27,6 +29,7 @@ export function Gallery() {
       <Card className="mb-5"><form onSubmit={upload} className="space-y-3">
         <Field label="Photo (JPG, PNG, WebP — 8 Mo max) ou vidéo MP4 (30 Mo max)"><Input name="file" type="file" required accept="image/jpeg,image/png,image/webp,video/mp4" /></Field>
         <Field label="Légende"><Input name="caption" maxLength={300} /></Field>
+        <Field label="Catégorie"><Select name="category" defaultValue="AUTRE">{MEDIA_CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
         <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={minors} onChange={(e) => setMinors(e.target.checked)} />Des enfants sont visibles</label>
         {minors && <label className="flex min-h-[44px] items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-5 w-5" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>Je confirme que l'école détient l'<b>autorisation écrite des parents</b> de tous les enfants visibles pour une publication publique.</span></label>}
         <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" name="publicVisible" className="h-5 w-5" />Publier sur le site public</label>
@@ -50,7 +53,7 @@ export function Gallery() {
 /** Annonce aux familles : notification interne à tous les parents de l'établissement ou d'une classe. */
 export function Broadcast() {
   const { schoolId } = useSchool();
-  const cls = useAsync(() => api<{ classes: { id: string; name: string }[] }>('/messages/targets'), []);
+  const cls = useAsync(() => api<{ classes: { id: string; name: string; order?: string }[] }>('/messages/targets'), []);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null); const [busy, setBusy] = useState(false);
   const send = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setMsg(null); setBusy(true); const form = e.currentTarget; const f = new FormData(form);
@@ -59,7 +62,7 @@ export function Broadcast() {
   return (
     <Card className="mb-5"><h3 className="mb-2 font-bold text-navy-800">Annonce aux familles</h3>
       <form onSubmit={send} className="space-y-3">{msg && <Alert kind={msg.ok ? 'success' : undefined}>{msg.t}</Alert>}
-        <Field label="Destinataires"><Select name="classId" defaultValue=""><option value="">Tous les parents de l'établissement</option>{cls.data?.classes.map((c) => <option key={c.id} value={c.id}>Parents de {c.name}</option>)}</Select></Field>
+        <Field label="Destinataires"><Select name="classId" defaultValue=""><option value="">Tous les parents de l'établissement</option>{EDU_ORDERS.map(([k, l]) => { const list = cls.data?.classes.filter((c) => c.order === k) ?? []; return list.length ? <optgroup key={k} label={l}>{list.map((c) => <option key={c.id} value={c.id}>Parents de {c.name}</option>)}</optgroup> : null; })}</Select></Field>
         <Field label="Titre"><Input name="title" required maxLength={120} /></Field><Field label="Détail (facultatif)"><Textarea name="body" maxLength={1000} rows={3} /></Field>
         <Button type="submit" busy={busy}>Envoyer l'annonce</Button></form></Card>
   );

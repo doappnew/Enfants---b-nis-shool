@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 
 /* ───────────── Enums ───────────── */
 export const roleEnum = pgEnum('role', [
-  'SUPER_ADMIN', 'DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'ENSEIGNANT', 'PARENT', 'ELEVE',
+  'SUPER_ADMIN', 'DIRECTEUR', 'ADMINISTRATEUR', 'COMPTABLE', 'SECRETAIRE', 'ENSEIGNANT', 'PARENT', 'ELEVE', 'CENSEUR', 'SURVEILLANT', 'DELEGUE_PARENTS',
 ]);
 export const educationOrderEnum = pgEnum('education_order', [
   'MATERNEL', 'PRIMAIRE', 'SECONDAIRE_GENERAL', 'TECHNIQUE_PROFESSIONNEL',
@@ -76,6 +76,7 @@ export const users = pgTable('users', {
   failedLogins: integer('failed_logins').notNull().default(0),
   lockedUntil: timestamp('locked_until', { withTimezone: true }),
   piUid: text('pi_uid'),
+  title: varchar('title', { length: 80 }), // fonction exacte (ex. « Censeur adjoint ») ; les droits viennent du rôle et des missions
   piUsername: text('pi_username'),
   locale: varchar('locale', { length: 5 }).notNull().default('fr'),
   createdAt: createdAt(),
@@ -237,6 +238,9 @@ export const applications = pgTable('applications', {
   assignedClassId: uuid('assigned_class_id').references(() => classes.id, { onDelete: 'set null' }),
   status: applicationStatusEnum('status').notNull().default('BROUILLON'),
   parentNote: text('parent_note'),
+  previousSchool: text('previous_school'),
+  previousLevel: varchar('previous_level', { length: 60 }),
+  previousYear: varchar('previous_year', { length: 20 }),
   staffNote: text('staff_note'),
   submittedAt: timestamp('submitted_at', { withTimezone: true }),
   decidedAt: timestamp('decided_at', { withTimezone: true }),
@@ -510,6 +514,7 @@ export const media = pgTable('media', {
   sizeBytes: integer('size_bytes'),
   uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
   caption: text('caption'),
+  category: varchar('category', { length: 30 }).notNull().default('AUTRE'),
   publicVisible: boolean('public_visible').notNull().default(false),
   containsMinors: boolean('contains_minors').notNull().default(true),
   consentVerified: boolean('consent_verified').notNull().default(false),
@@ -575,3 +580,32 @@ export const observations = pgTable('observations', {
   visibleToParent: boolean('visible_to_parent').notNull().default(true),
   createdAt: createdAt(),
 }, (t) => [index('observations_enrollment').on(t.enrollmentId)]);
+
+/* ───────────── Boutique pédagogique (cours et guides d'accompagnement) ───────────── */
+export const shopProducts = pgTable('shop_products', {
+  id: id(),
+  schoolId: uuid('school_id').references(() => schools.id, { onDelete: 'cascade' }), // null = tout le réseau
+  levelCode: varchar('level_code', { length: 20 }), // null = tous les niveaux (ex. CM2, TLE)
+  kind: varchar('kind', { length: 20 }).notNull().default('COURS'),
+  title: text('title').notNull(),
+  description: text('description'),
+  price: integer('price').notNull(), // dans l'unité comptable de l'application (Pi en phase de test, FCFA ensuite)
+  active: boolean('active').notNull().default(true),
+  storageKey: text('storage_key').notNull(),
+  fileName: text('file_name').notNull(),
+  mimeType: varchar('mime_type', { length: 60 }).notNull().default('application/pdf'),
+  sizeBytes: integer('size_bytes').notNull().default(0),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('shop_products_level').on(t.levelCode, t.active)]);
+
+/** Un achat = une facture (même circuit de paiement, grand livre et reçus que les frais scolaires). L'accès au fichier suit le statut PAYEE de la facture. */
+export const shopPurchases = pgTable('shop_purchases', {
+  id: id(),
+  productId: uuid('product_id').notNull().references(() => shopProducts.id, { onDelete: 'restrict' }),
+  studentId: uuid('student_id').notNull().references(() => students.id, { onDelete: 'restrict' }),
+  invoiceId: uuid('invoice_id').notNull().unique().references(() => invoices.id, { onDelete: 'restrict' }),
+  buyerUserId: uuid('buyer_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('shop_purchases_student').on(t.studentId), index('shop_purchases_product').on(t.productId)]);

@@ -18,7 +18,7 @@ beforeAll(async () => {
   await makeUser('PARENT', 'p1@example.com', null); await makeUser('PARENT', 'p2@example.com', null);
   const T1 = await makeTeacher('t1@example.com', A.school.id), T2 = await makeTeacher('t2@example.com', A.school.id), T3 = await makeTeacher('t3@example.com', A.school.id);
   teachers = { t1: T1.teacher.id, t2: T2.teacher.id };
-  await makeUser('ADMINISTRATEUR', 'adm@example.com', A.school.id); await makeUser('SECRETAIRE', 'sec@example.com', A.school.id);
+  await makeUser('DIRECTEUR', 'adm@example.com', A.school.id); await makeUser('SECRETAIRE', 'sec@example.com', A.school.id);
   const ana = await makeEnrolledStudent({ schoolId: A.school.id, yearId: A.year.id, classId: cls.cls.id, parentEmail: 'p1@example.com', firstName: 'Ana' });
   const bob = await makeEnrolledStudent({ schoolId: A.school.id, yearId: A.year.id, classId: cls.cls.id, parentEmail: 'p2@example.com', firstName: 'Bob' });
   eAna = ana.enrollment.id; eBob = bob.enrollment.id; sAna = ana.student.id;

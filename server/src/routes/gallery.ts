@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
+import { persist, readStored, removeStored } from '../lib/storage.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,17 +27,20 @@ const MAGIC: Record<string, (b: Buffer) => boolean> = {
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4' };
 const upload = multer({ storage: multer.diskStorage({ destination: dir, filename: (_r, _f, cb) => cb(null, crypto.randomUUID()) }), limits: { fileSize: 30 * 1024 * 1024, files: 1 }, fileFilter: (_r, f, cb) => (f.mimetype in MAGIC ? cb(null, true) : cb(new Error('TYPE'))) });
 const M = schema.media;
+export const MEDIA_CATEGORIES = ['SALLES', 'INFRASTRUCTURES', 'PEDAGOGIE', 'CULTURE', 'SPORT', 'CEREMONIES', 'EVENEMENTS', 'PRESENTATION', 'PORTES_OUVERTES', 'AUTRE'] as const;
 const bool = z.union([z.boolean(), z.enum(['true', 'false']).transform((v) => v === 'true')]);
 const uuid = z.string().uuid();
 
 /** Publiable = pas d'enfant visible, ou autorisation attestée. */
 const publishable = (m: { containsMinors: boolean; consentVerified: boolean }) => !m.containsMinors || m.consentVerified;
-const view = (m: typeof M.$inferSelect) => ({ id: m.id, kind: m.kind, caption: m.caption, publicVisible: m.publicVisible, containsMinors: m.containsMinors, consentVerified: m.consentVerified, schoolId: m.schoolId, createdAt: m.createdAt, fileUrl: `/api/content/media/${m.id}/file`, publicUrl: m.publicVisible ? `/api/public/gallery/${m.id}/file` : null });
+const view = (m: typeof M.$inferSelect) => ({ id: m.id, kind: m.kind, caption: m.caption, category: m.category, publicVisible: m.publicVisible, containsMinors: m.containsMinors, consentVerified: m.consentVerified, schoolId: m.schoolId, createdAt: m.createdAt, fileUrl: `/api/content/media/${m.id}/file`, publicUrl: m.publicVisible ? `/api/public/gallery/${m.id}/file` : null });
 
-function sendMedia(res: import('express').Response, m: typeof M.$inferSelect) {
+async function sendMedia(res: import('express').Response, m: typeof M.$inferSelect) {
   if (!m.storageKey || !m.mimeType) throw notFound();
   res.set({ 'Content-Type': m.mimeType, 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': `inline; filename="media.${EXT[m.mimeType] ?? 'bin'}"`, 'Content-Security-Policy': "default-src 'none'" });
-  res.sendFile(path.join(dir, m.storageKey), (e) => { if (e && !res.headersSent) res.status(404).json({ error: 'Fichier introuvable.' }); });
+  const buf = await readStored('media', m.storageKey);
+  if (!buf) throw notFound('Fichier introuvable.');
+  res.end(buf);
 }
 
 export const galleryRouter = Router();
@@ -53,14 +57,15 @@ galleryRouter.post('/', requirePerm('content.manage'), (req, res, next) => {
   const file = req.file; if (!file) throw badRequest('Aucun fichier reçu.');
   const cleanup = () => fs.promises.unlink(file.path).catch(() => {});
   try {
-    const d = parse(z.object({ schoolId: uuid, caption: z.string().trim().max(300).optional(), containsMinors: bool.default(true), consentVerified: bool.default(false), publicVisible: bool.default(false) }), req.body);
+    const d = parse(z.object({ schoolId: uuid, caption: z.string().trim().max(300).optional(), category: z.enum(MEDIA_CATEGORIES).default('AUTRE'), containsMinors: bool.default(true), consentVerified: bool.default(false), publicVisible: bool.default(false) }), req.body);
     assertSchool(req.user!, d.schoolId);
     const head = Buffer.alloc(12); const fd = await fs.promises.open(file.path, 'r'); await fd.read(head, 0, 12, 0); await fd.close();
     if (!MAGIC[file.mimetype](head)) throw badRequest('Le contenu du fichier ne correspond pas à son format.');
     if (file.mimetype.startsWith('image/') && file.size > 8 * 1024 * 1024) throw badRequest('Photo trop volumineuse (8 Mo maximum).');
     if (d.publicVisible && !publishable(d)) throw badRequest("Cette photo ou vidéo montre des enfants : confirmez d'abord détenir l'autorisation écrite des parents avant de la publier.");
+    await persist('media', file.filename, file.mimetype);
     const [m] = await db.insert(M).values({ schoolId: d.schoolId, kind: file.mimetype.startsWith('video/') ? 'video' : 'photo', url: '', storageKey: file.filename, mimeType: file.mimetype, sizeBytes: file.size, uploadedBy: req.user!.id,
-      caption: d.caption || null, publicVisible: d.publicVisible, containsMinors: d.containsMinors, consentVerified: d.consentVerified }).returning();
+      caption: d.caption || null, category: d.category, publicVisible: d.publicVisible, containsMinors: d.containsMinors, consentVerified: d.consentVerified }).returning();
     await audit(req, 'media.upload', { entity: 'media', entityId: m.id, schoolId: d.schoolId, details: { kind: m.kind, public: m.publicVisible, minors: m.containsMinors } });
     res.status(201).json({ media: view(m) });
   } catch (e) { await cleanup(); throw e; }
@@ -81,13 +86,13 @@ galleryRouter.delete('/:id', requirePerm('content.manage'), ah(async (req, res) 
   const id = parse(uuid, req.params.id);
   const [cur] = await db.select().from(M).where(eq(M.id, id)); if (!cur || !canAccessSchool(req.user!, cur.schoolId)) throw notFound();
   await db.delete(M).where(eq(M.id, id));
-  if (cur.storageKey) await fs.promises.unlink(path.join(dir, cur.storageKey)).catch(() => {});
+  if (cur.storageKey) await removeStored('media', cur.storageKey);
   await audit(req, 'media.delete', { entity: 'media', entityId: id, schoolId: cur.schoolId });
   res.json({ ok: true });
 }));
 galleryRouter.get('/:id/file', requirePerm('content.manage'), ah(async (req, res) => {
   const [m] = await db.select().from(M).where(eq(M.id, parse(uuid, req.params.id))); if (!m || !canAccessSchool(req.user!, m.schoolId)) throw notFound();
-  sendMedia(res, m);
+  await sendMedia(res, m);
 }));
 
 /* ───────────── Public : uniquement les médias publiables ───────────── */
@@ -96,9 +101,9 @@ const isPublic = and(eq(M.publicVisible, true), sql`(${M.containsMinors} = false
 publicGalleryRouter.get('/', ah(async (req, res) => {
   const { school } = parse(z.object({ school: z.string().max(20).optional() }), req.query);
   const rows = await db.select({ m: M, code: schema.schools.code }).from(M).leftJoin(schema.schools, eq(schema.schools.id, M.schoolId)).where(isPublic).orderBy(desc(M.createdAt)).limit(60);
-  res.json({ media: rows.filter((r) => !school || r.code === school).map((r) => ({ id: r.m.id, kind: r.m.kind, caption: r.m.caption, url: `/api/public/gallery/${r.m.id}/file` })) });
+  res.json({ media: rows.filter((r) => !school || r.code === school).map((r) => ({ id: r.m.id, kind: r.m.kind, caption: r.m.caption, category: r.m.category, date: r.m.createdAt, url: `/api/public/gallery/${r.m.id}/file` })) });
 }));
 publicGalleryRouter.get('/:id/file', ah(async (req, res) => {
   const [m] = await db.select().from(M).where(and(eq(M.id, parse(uuid, req.params.id)), isPublic)); if (!m) throw notFound();
-  sendMedia(res, m);
+  await sendMedia(res, m);
 }));

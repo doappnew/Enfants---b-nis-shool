@@ -64,7 +64,7 @@ async function staffMayWriteToParent(user: AuthUser, parentUserId: string) {
 /** Classes et élèves que l'expéditeur (personnel) peut cibler. */
 messagesRouter.get('/targets', ah(async (req, res) => {
   const u = req.user!; if (u.role === 'PARENT' || !u.perms.has('messages.send')) throw forbidden();
-  let classes = await db.select({ id: schema.classes.id, name: schema.classes.name, schoolId: schema.classes.schoolId, mainTeacherId: schema.classes.mainTeacherId }).from(schema.classes)
+  let classes = await db.select({ order: sql<string>`(select l."order" from levels l where l.id = classes.level_id)`, id: schema.classes.id, name: schema.classes.name, schoolId: schema.classes.schoolId, mainTeacherId: schema.classes.mainTeacherId }).from(schema.classes)
     .innerJoin(schema.schoolYears, and(eq(schema.schoolYears.id, schema.classes.schoolYearId), eq(schema.schoolYears.current, true))).where(eq(schema.classes.archived, false));
   classes = classes.filter((c) => canAccessSchool(u, c.schoolId));
   if (u.role === 'ENSEIGNANT') {
@@ -75,7 +75,7 @@ messagesRouter.get('/targets', ah(async (req, res) => {
   const ids = classes.map((c) => c.id);
   const kids = ids.length ? await db.select({ classId: schema.enrollments.classId, id: schema.students.id, firstName: schema.students.firstName, lastName: schema.students.lastName }).from(schema.enrollments)
     .innerJoin(schema.students, eq(schema.students.id, schema.enrollments.studentId)).where(and(inArray(schema.enrollments.classId, ids), eq(schema.enrollments.status, 'ACTIVE'))) : [];
-  res.json({ classes: classes.map((c) => ({ id: c.id, name: c.name, students: kids.filter((k) => k.classId === c.id).map((k) => ({ id: k.id, name: `${k.firstName} ${k.lastName}` })).sort((a, b) => a.name.localeCompare(b.name)) })).sort((a, b) => a.name.localeCompare(b.name)) });
+  res.json({ classes: classes.map((c) => ({ id: c.id, name: c.name, order: c.order, students: kids.filter((k) => k.classId === c.id).map((k) => ({ id: k.id, name: `${k.firstName} ${k.lastName}` })).sort((a, b) => a.name.localeCompare(b.name)) })).sort((a, b) => a.name.localeCompare(b.name)) });
 }));
 
 messagesRouter.get('/contacts', ah(async (req, res) => {

@@ -15,7 +15,7 @@ export function renderReportCard(s: Snapshot, meta: PdfMeta): InstanceType<typeo
   doc.roundedRect(36, 36, 52, 52, 12).fill(NAVY);
   doc.polygon([62, 46], [84, 56], [62, 66], [40, 56]).fill(GOLD);
   doc.path('M47 63 v10 c0 4 6 7 15 7 s15 -3 15 -7 v-10 l-15 6 z').fill('#ffffff');
-  doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(16).text('ENFANTS BÉNIS Schools', 100, 40);
+  doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(14).text('UNIVERS SCOLAIRES « ENFANTS BÉNIS »', 100, 40);
   doc.font('Helvetica').fontSize(10).fillColor(GREY).text(s.school.name, 100, 60);
   const contact = [s.school.address, s.school.phone, s.school.email].filter(Boolean).join('  ·  ');
   if (contact) doc.fontSize(8.5).text(contact, 100, 74, { width: W - 64 });
@@ -83,6 +83,6 @@ export function renderReportCard(s: Snapshot, meta: PdfMeta): InstanceType<typeo
     doc.font('Helvetica').fontSize(7.5).fillColor(GREY).text('Signature', sx, y + 66, { width: sw, align: 'center' });
   });
   doc.page.margins.bottom = 0; // le pied de page ne doit pas déclencher une seconde page
-  doc.font('Helvetica').fontSize(7.5).fillColor(GREY).text(`Édité le ${new Date().toLocaleDateString('fr-FR')} — ENFANTS BÉNIS Schools. Barème : /${s.scale} · Moyenne de passage : ${s.passMark}.`, 36, 792, { width: W, align: 'center', lineBreak: false });
+  doc.font('Helvetica').fontSize(7.5).fillColor(GREY).text(`Édité le ${new Date().toLocaleDateString('fr-FR')} — UNIVERS SCOLAIRES « ENFANTS BÉNIS ». Barème : /${s.scale} · Moyenne de passage : ${s.passMark}.`, 36, 792, { width: W, align: 'center', lineBreak: false });
   return doc;
 }

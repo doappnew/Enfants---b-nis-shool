@@ -21,7 +21,7 @@ export function renderReceipt(r: ReceiptData): InstanceType<typeof PDFDocument> 
   doc.roundedRect(28, 28, 44, 44, 10).fill(NAVY);
   doc.polygon([50, 36], [68, 44], [50, 52], [32, 44]).fill(GOLD);
   doc.path('M39 51 v8 c0 3 5 6 11 6 s11 -3 11 -6 v-8 l-11 5 z').fill('#ffffff');
-  doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(14).text('ENFANTS BÉNIS Schools', 82, 30);
+  doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(12).text('UNIVERS SCOLAIRES « ENFANTS BÉNIS »', 82, 30);
   doc.font('Helvetica').fontSize(9).fillColor(GREY).text(r.school.name, 82, 48);
   const contact = [r.school.address, r.school.phone, r.school.email].filter(Boolean).join('  ·  ');
   if (contact) doc.fontSize(8).text(contact, 82, 60, { width: W - 140 });
@@ -52,7 +52,7 @@ export function renderReceipt(r: ReceiptData): InstanceType<typeof PDFDocument> 
   if (r.cashier) doc.fontSize(8).fillColor('#111827').text(r.cashier, 400, 300, { width: 150, align: 'center', lineBreak: false });
 
   doc.page.margins.bottom = 0;
-  doc.font('Helvetica').fontSize(7).fillColor(GREY).text('Document généré par ENFANTS BÉNIS Schools. Ce reçu est valable sans correction ni rature.', 28, 388, { width: W, align: 'center', lineBreak: false });
+  doc.font('Helvetica').fontSize(7).fillColor(GREY).text('Document généré par UNIVERS SCOLAIRES « ENFANTS BÉNIS ». Ce reçu est valable sans correction ni rature.', 28, 388, { width: W, align: 'center', lineBreak: false });
   if (r.cancelled) {
     doc.save().rotate(-18, { origin: [doc.page.width / 2, 200] }).font('Helvetica-Bold').fontSize(64).fillColor('#b42318').opacity(0.18)
       .text('ANNULÉ', 0, 170, { width: doc.page.width, align: 'center', lineBreak: false }).restore();

@@ -26,7 +26,7 @@ export const cell = (v: unknown): string | number | null => {
 };
 
 async function sendXlsx(res: Response, filename: string, title: string, headers: string[], rows: (string | number | null)[][], widths?: number[], money: number[] = []) {
-  const wb = new ExcelJS.Workbook(); wb.creator = 'ENFANTS BÉNIS Schools'; wb.created = new Date();
+  const wb = new ExcelJS.Workbook(); wb.creator = 'UNIVERS SCOLAIRES « ENFANTS BÉNIS »'; wb.created = new Date();
   const ws = wb.addWorksheet(title.slice(0, 30), { views: [{ state: 'frozen', ySplit: 1 }] });
   ws.addRow(headers).eachCell((c) => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B2A5B' } }; });
   for (const r of rows) ws.addRow(r.map((v) => (typeof v === 'string' ? cell(v) : v)));
@@ -106,7 +106,7 @@ async function financeExport(req: import('express').Request, res: Response, kind
     const pays = await db.select({ ref: schema.payments.reference, date: schema.payments.paidAt, method: schema.payments.method, amount: schema.payments.amount, ext: schema.payments.externalRef, reversed: schema.payments.reversedAt, inv: schema.invoices.number, last: schema.students.lastName, first: schema.students.firstName })
       .from(schema.payments).innerJoin(schema.invoices, eq(schema.invoices.id, schema.payments.invoiceId)).innerJoin(schema.students, eq(schema.students.id, schema.payments.studentId))
       .where(and(eq(schema.invoices.schoolId, schoolId), eq(schema.invoices.schoolYearId, year.id), eq(schema.payments.status, 'CONFIRME'))).orderBy(asc(schema.payments.paidAt), asc(schema.payments.reference));
-    const wb = new ExcelJS.Workbook(); wb.creator = 'ENFANTS BÉNIS Schools';
+    const wb = new ExcelJS.Workbook(); wb.creator = 'UNIVERS SCOLAIRES « ENFANTS BÉNIS »';
     const addSheet = (title: string, headers: string[], data: (string | number | null)[][], money: number[]) => {
       const ws = wb.addWorksheet(title, { views: [{ state: 'frozen', ySplit: 1 }] });
       ws.addRow(headers).eachCell((c) => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B2A5B' } }; });

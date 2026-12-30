@@ -4,7 +4,7 @@ import { db, schema, type DB } from '../db/index.js';
 type Tx = Parameters<Parameters<DB['transaction']>[0]>[0];
 
 type Order = 'MATERNEL' | 'PRIMAIRE' | 'SECONDAIRE_GENERAL' | 'TECHNIQUE_PROFESSIONNEL';
-/** Structure réelle d'ENFANTS BÉNIS Schools (maternel, primaire, secondaire général, technique, formation professionnelle). Modifiable par l'administrateur. */
+/** Structure réelle d'UNIVERS SCOLAIRES « ENFANTS BÉNIS » (maternel, primaire, secondaire général, technique, formation professionnelle). Modifiable par l'administrateur. */
 export const DEFAULT_LEVELS: { order: Order; code: string; name: string }[] = [
   { order: 'MATERNEL', code: 'M1', name: 'Maternelle 1' },
   { order: 'MATERNEL', code: 'M2', name: 'Maternelle 2' },

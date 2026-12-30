@@ -90,7 +90,7 @@ const classBody = z.object({
   capacity: z.number().int().min(1).max(200).optional(), mainTeacherId: uuid.optional().nullable(),
 });
 structureRouter.get('/classes', ah(async (req, res) => {
-  const q = parse(z.object({ schoolId: uuid, schoolYearId: uuid.optional(), includeArchived: z.string().optional() }), req.query);
+  const q = parse(z.object({ schoolId: uuid, schoolYearId: uuid.optional(), includeArchived: z.string().optional(), order: z.enum(['MATERNEL', 'PRIMAIRE', 'SECONDAIRE_GENERAL', 'TECHNIQUE_PROFESSIONNEL']).optional() }), req.query);
   const u = req.user!;
   // Le personnel voit ses établissements ; les parents voient seulement la liste publique (nom, niveau, effectifs masqués).
   const staff = canAccessSchool(u, q.schoolId);
@@ -98,12 +98,15 @@ structureRouter.get('/classes', ah(async (req, res) => {
   const conds = [eq(schema.classes.schoolId, q.schoolId)];
   if (q.schoolYearId) conds.push(eq(schema.classes.schoolYearId, q.schoolYearId));
   if (q.includeArchived !== 'true') conds.push(eq(schema.classes.archived, false));
+  if (q.order) conds.push(sql`exists (select 1 from levels l where l.id = classes.level_id and l."order" = ${q.order})`);
   const rows = await db.select({
     id: schema.classes.id, name: schema.classes.name, series: schema.classes.series, capacity: schema.classes.capacity,
     levelId: schema.classes.levelId, schoolYearId: schema.classes.schoolYearId, archived: schema.classes.archived,
     mainTeacherId: schema.classes.mainTeacherId,
+    order: sql<string>`(select l."order" from levels l where l.id = classes.level_id)`,
     headcount: sql<number>`(select count(*)::int from enrollments e where e.class_id = classes.id and e.status in ('ACTIVE','REDOUBLEMENT'))`,
-  }).from(schema.classes).where(and(...conds)).orderBy(asc(schema.classes.name));
+  }).from(schema.classes).where(and(...conds))
+    .orderBy(sql`(select l.position from levels l where l.id = classes.level_id)`, asc(schema.classes.name)); // ordre pédagogique : maternelle, primaire, secondaire, technique…
   res.json({ classes: staff ? rows : rows.map(({ headcount, mainTeacherId, ...r }) => r) });
 }));
 structureRouter.post('/classes', requirePerm('structure.manage'), ah(async (req, res) => {

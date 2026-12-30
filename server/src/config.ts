@@ -17,6 +17,8 @@ export const config = {
   /** full : développement/tests (tout actif) ; pi : application exposée à Pi (parents, connexion Pi seule) ; backoffice : personnel (e-mail, sans Pi). */
   // Unité des montants de la comptabilité : FCFA (réel) ou PI (phase de test : les tarifs sont saisis directement en Pi, 1 unité = 1 Pi).
   accountingUnit: (process.env.ACCOUNTING_UNIT === 'PI' ? 'PI' : 'FCFA') as 'FCFA' | 'PI',
+  /** Connexion par e-mail/mot de passe : supprimée. Réactivable seulement par le propriétaire (variable d'hébergement) pour dépanner. */
+  passwordLogin: process.env.ALLOW_PASSWORD_LOGIN === 'true',
   appSurface: (process.env.APP_SURFACE ?? 'full') as 'full' | 'pi' | 'backoffice',
   pi: {
     network: (process.env.PI_NETWORK ?? 'testnet') as 'testnet' | 'mainnet',
@@ -29,7 +31,8 @@ export const config = {
 };
 if (!['full', 'pi', 'backoffice'].includes(config.appSurface)) throw new Error('APP_SURFACE doit valoir full, pi ou backoffice');
 if (!['testnet', 'mainnet'].includes(config.pi.network)) throw new Error('PI_NETWORK doit valoir testnet ou mainnet');
-if (isProd && config.appSurface !== 'backoffice' && !config.pi.apiKey) throw new Error('PI_API_KEY est obligatoire en production sur la surface Pi');
+const migrationOnly = (process.argv[1] ?? '').endsWith('migrate.js') || (process.argv[1] ?? '').endsWith('migrate.ts');
+if (isProd && !migrationOnly && config.appSurface !== 'backoffice' && !config.pi.apiKey) throw new Error('PI_API_KEY est obligatoire en production sur la surface Pi');
 if (config.pi.sandbox && isProd) throw new Error('PI_SANDBOX ne doit pas être activé en production');
 /** Le SDK ne peut parler à Pi que si un réseau cohérent est choisi : la clé d'un réseau ne sert jamais à l'autre. */
 export const piEnabledOnThisSurface = () => config.appSurface !== 'backoffice';
